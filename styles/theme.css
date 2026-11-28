@@ -806,3 +806,32 @@ h1, h2, h3, h4, .brand, .page-head h1 { font-weight: 800; letter-spacing: -0.02e
 .adm-vf dd { margin: 0; overflow-wrap: anywhere; }
 .adm-vf-hint { margin: 2px 0 8px; font-style: italic; }
 @media (max-width: 520px) { .adm-vf { grid-template-columns: 1fr; } .adm-vf dd { margin-bottom: 6px; } }
+
+/* ---------- Private clubs: locked card/page + join requests (requests.js) ---------- */
+.locked-cover { background: var(--card); display: grid; place-items: center; cursor: pointer; }
+.locked-mark { position: relative; z-index: 1; display: grid; place-items: center; width: 64px; height: 64px;
+  background: var(--note); border: var(--edge); box-shadow: var(--shadow-sm); color: var(--ink); }
+.locked-line { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.locked-club { max-width: 520px; margin: 28px auto 40px; text-align: center; padding: 28px 24px;
+  background: var(--card); border: var(--edge); box-shadow: var(--shadow-md); }
+.locked-club .locked-ico { display: inline-grid; place-items: center; width: 64px; height: 64px; margin-bottom: 12px;
+  background: var(--note); border: var(--edge); color: var(--ink); }
+.locked-club h2 { font-size: 1.35rem; margin-bottom: 8px; }
+.locked-club p { color: var(--muted); margin: 0 auto 18px; max-width: 420px; }
+.locked-hero { min-height: 220px; }
+/* Members | Requests switch, centered under the popup title */
+.roster-tabs { margin-top: 4px; margin-bottom: 14px; }
+.req-tab { position: relative; }
+.req-dot { position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; border-radius: 50%;
+  background: var(--brand); border: 2px solid var(--card); }
+.sec-edit.has-dot { position: relative; }
+.sec-edit.has-dot::after { content: ''; position: absolute; top: -2px; right: -2px; width: 9px; height: 9px;
+  border-radius: 50%; background: var(--brand); border: 2px solid var(--card); }
+.jr-list .roster-row { gap: 10px; }
+.jr-id { font-size: .78rem; color: var(--muted); }
+.jr-time { margin-left: auto; font-size: .8rem; color: var(--muted); white-space: nowrap; }
+.jr-empty { text-align: center; padding: 18px 0; }
+@media (max-width: 560px) {
+  .jr-list .roster-row { flex-wrap: wrap; }
+  .jr-time { width: 100%; margin-left: 52px; order: 3; }
+}

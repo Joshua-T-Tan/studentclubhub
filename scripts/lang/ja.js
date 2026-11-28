@@ -1513,3 +1513,26 @@ Object.assign(UI_PHRASES["ja"], {
 "To confirm: email the advisor at their school address, or call the school office.": "確認方法：顧問の先生の学校のメールアドレスに連絡するか、学校の事務室に電話します。",
 "To confirm: compare with the public listing (Google Maps, website) and call the business number.": "確認方法：公開情報（Google マップ、ウェブサイト）と照らし合わせ、お店の番号に電話します。"
 });
+
+/* Private clubs: join requests */
+Object.assign(UI_PHRASES["ja"], {
+"Members": "メンバー",
+"Request to join": "参加をリクエスト",
+"Requested": "リクエスト済み",
+"This club is private.": "このクラブは非公開です。",
+"This club is private": "このクラブは非公開です",
+"Only members can see its details, members, chat and reviews. Send a request, and the club’s President will review it.": "詳細、メンバー、チャット、レビューを見られるのはメンバーだけです。リクエストを送ると、クラブの会長が確認します。",
+"No requests right now.": "現在リクエストはありません。",
+"Accept": "承認",
+"Request sent.": "リクエストを送信しました。",
+"Request accepted.": "リクエストを承認しました。",
+"Request deleted.": "リクエストを削除しました。",
+"This club is private. Send a request to join.": "このクラブは非公開です。参加リクエストを送ってください。",
+"This club is public. You can join it directly.": "このクラブは公開されています。そのまま参加できます。",
+"You’re already in this club.": "すでにこのクラブのメンバーです。",
+"That request was already handled.": "そのリクエストはすでに処理されています。",
+"Only the President can answer join requests.": "参加リクエストに対応できるのは会長だけです。",
+"That person is banned from this club. Unban them first.": "この人はこのクラブから追放されています。先に追放を解除してください。",
+"New join requests": "新しい参加リクエスト",
+"New requests": "新しいリクエスト"
+});

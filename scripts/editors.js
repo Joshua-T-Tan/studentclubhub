@@ -397,9 +397,14 @@ function saveClubChat(id) {
 }
 
 /* Roster settings (gear): roles / remove / ban — reuses existing mod functions */
-var _rosterEditId = null;
-function editClubRoster(id) {
-  var c = getClub(id); if (!c || !ownerOf(c)) return; _rosterEditId = id;   // roster moderation stays President-only
+var _rosterEditId = null, _rosterTab = 'members';
+/* Private clubs get a centered Members | Requests switch (requests.js); keepTab = redraw in place. */
+function editClubRoster(id, keepTab) {
+  var c = getClub(id); if (!c || !ownerOf(c)) return;   // roster moderation stays President-only
+  if (!keepTab || _rosterEditId !== id || c.recruitment !== 'Private') _rosterTab = 'members';
+  _rosterEditId = id;
+  var tabs = (c.recruitment === 'Private' && typeof rosterTabsHTML === 'function') ? rosterTabsHTML(c) : '';
+  if (tabs && _rosterTab === 'requests') return _emOpen('Members & roles', tabs + joinRequestsHTML(c), '');
   var roleOpts = function (cur) { return OFFICER_ROLES.map(function (r) { return '<option' + (r === cur ? ' selected' : '') + '>' + r + '</option>'; }).join(''); };
   var rows = sortedRoster(c).map(function (m) {
     var idx = c.roster.indexOf(m), isMe = !!m.memberId && m.memberId === currentUser.memberId, lockSelf = isMe && m.role === 'President';
@@ -410,9 +415,9 @@ function editClubRoster(id) {
     return '<div class="roster-item"><div class="roster-row">' + avatarHTML(m.name, 'sm') +
       '<div class="who"><div class="n">' + escHtml(m.name) + '</div></div>' + sel + mod + '</div></div>';
   }).join('') || '<p class="form-note">No members yet.</p>';
-  _emOpen('Members & roles', '<div class="roster">' + rows + '</div>' + (typeof bannedSectionHTML === 'function' ? bannedSectionHTML(c) : ''), '');
+  _emOpen('Members & roles', tabs + '<div class="roster">' + rows + '</div>' + (typeof bannedSectionHTML === 'function' ? bannedSectionHTML(c) : ''), '');
 }
-function _reopenRoster() { if (_rosterEditId && $('bizOverlay') && !$('bizOverlay').classList.contains('hidden')) editClubRoster(_rosterEditId); }
+function _reopenRoster() { if (_rosterEditId && $('bizOverlay') && !$('bizOverlay').classList.contains('hidden')) editClubRoster(_rosterEditId, true); }
 
 /* ==================================================================
    BUSINESS EDITORS  (Supabase → sbUpdateBusiness + renderBusinessPage)

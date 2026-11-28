@@ -40,7 +40,7 @@ monetary features have been intentionally removed and must not be reintroduced.
   code — it was intentionally removed.
 - **Scripts load as plain classic scripts** (not ES modules), in a fixed order
   (`schools, qr, supabase, icons → auth → i18n-dom → directory → modal → reviews → profile → profile-types → pages →
-  hero-motion → business → messages → partnerships → deals → live → editors → admin → legal`) so they share one
+  hero-motion → business → messages → partnerships → deals → live → editors → requests → admin → legal`) so they share one
   global scope. Files loaded before business.js must not call `sbRest` at load
   time — defer to `DOMContentLoaded`.
   Keep cross-file calls to clearly named global functions.
@@ -72,6 +72,7 @@ monetary features have been intentionally removed and must not be reintroduced.
 | `scripts/deals.js` | How deals look everywhere. **Partnership** = red box + puzzle piece; **promotion** (a business's own deal, `business_promotions`, up to 3 at once, all fields required except "How to redeem") = yellow note + black price tag. Card bottom box (visible partnership first, else a promotion), name-row squares (yellow puzzle = open to partnerships, red puzzle = partnered, ×2/×3 on hover; price tag = promotion), banner chips (count shown), on-page boxes with owner controls (timer, edit, hide, delete), the ticking countdown timer (only while live), and `refreshDealViews()`. Visitors see an item only while it is live and not hidden. |
 | `scripts/live.js` | Instant updates: one plain WebSocket to Supabase Realtime (no SDK) subscribed to `partner_agreements` + `business_promotions` changes (RLS decides what each browser hears). A change reloads partnerships/promotions and the Partnership Requests badge/list within a second or two; it re-joins with the new token on sign-in/out and reconnects with back-off. The 20s poll in messages.js is the fallback. |
 | `scripts/editors.js` | Per-section owner editors (gear/pencil popups) for clubs and businesses (incl. the promotion editor `editPromotion` / `savePromotion`), the President-only danger zone (hand off & leave, delete club) and Delete business. |
+| `scripts/requests.js` | Private clubs + join requests: name-only locked card/page for non-members with Request to join / Requested (cancel), and the President's Members \| Requests tabs in Members & roles (Accept / Delete, red dot for unseen requests). Loaded after editors.js. |
 | `scripts/admin.js` | Admin page (emails in the server's `admins` table): Reports (via `admin_reports()`: the reported club/business/person with its ID + owner/accused email, the reporter's ID + email, and "where it happened"; resolve/dismiss/reopen/delete), Messages from the Contact Us box, Verification (approve/reject, remove seals) and Invite codes (single use; shows the club that used each code and whether it still exists; turn off unused codes, delete any). The header's Admin badge counts what's NEW since you last opened the page (cleared on open) and updates live. Loaded last. |
 | `scripts/legal.js` | Terms of Use + Privacy Policy pages (About Us menu + footer) and the one-time "Before you continue" agreement (13+, Terms, Privacy) every signed-in account must accept; saved on the account as auth metadata `terms_v` / `terms_at`. Bump `LEGAL_VERSION` to ask everyone again after a material change. Policy text is English (`data-no-tr`). Loaded last. |
 | `scripts/hero-motion.js` | Canvas animation behind the homepage hero (10-second seamless loop). Loaded after pages.js. |
@@ -164,10 +165,11 @@ feeds, Stripe/payout/bank fields, shoutouts, or any money movement or pricing.
   (`onclick="fn('…')"`) use `jsArg` — `escAttr` alone is NOT safe there.
 - Identify people by `memberId`, never by display name (names aren't unique).
 - A failed save must be visible: surface it with `toast`, don't swallow it.
-- Private clubs are **unlisted**: hidden from Browse / Top Clubs / stats for
-  non-members (`isListedFor`), still reachable by direct link. The server enforces
-  it too: non-members don't get the club row; `?club=CODE` opens it through
-  `club_preview()` (`_fetchClubPreview`, kept in `_previewClubs`).
+- Private clubs work like a **private Instagram account**: listed in Browse for
+  everyone, but a non-member gets only a name-only stub (`locked: true`, from
+  `private_club_stubs()` / `club_preview()`), shown by `lockedCardHTML` /
+  `renderLockedClub` with **Request to join**. They stay out of Top Clubs and stats.
+  The President answers in Members & roles → Requests (requests.js).
 - Guard DOM lookups (`el && ...`) so a missing element never throws.
 - One responsibility per function; name functions for what they render/do.
 - Keep `localStorage` keys namespaced with the `sch_` prefix.
@@ -205,6 +207,12 @@ Schema + policies: `supabase/security_2026_10.sql` (and later `supabase/*.sql`).
   `club_member_counts()` and a person's clubs from `member_clubs()` (empty for a
   private profile). Never read another club's roster to show counts. Club JSON
   never stores `roster` / `memberCount` (a trigger strips them).
+- **Join requests for private clubs** (`supabase/join_requests_2026_11.sql`):
+  `club_join_requests` (one per person per club; the requester's ID/name come from
+  the login). Only the President sees them; `decide_join_request()` accepts (adds a
+  Member) or deletes (they may ask again). Adding yourself to a private club directly
+  is refused by `trg_club_members_guard`. The red "new requests" dot is per browser
+  (`sch_jr_seen:<memberId>:<clubId>`).
 - **Club chat rules live in the database** (`supabase/club_roles_2026_10.sql`): officers-only chat, announcements and system notices are checked by a trigger, and the sender's / reviewer's / member's name always comes from their account. Joining or leaving only touches `club_members` (members can't save the club record). Use the site's `askText()` pop-up, not `window.prompt()` (blocked in in-app browsers).
 - **Club records carry no emails.** A trigger strips `email` from `clubs.data.leaders[]` / `roster[]` on every write; the club's public contact address is `data.email`, which the President types in.
 - **Partnerships and promotions are enforced in the database** (`supabase/partnerships_v2_2026_10.sql`): only the side whose turn it is can approve or counter, names come from the real listings, at most 3 active partnerships per club/business and 3 running promotions per business, and hidden promotions aren't readable by visitors.

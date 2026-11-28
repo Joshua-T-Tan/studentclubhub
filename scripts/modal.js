@@ -154,7 +154,8 @@ function _syncOpenClub(clubId) {
     renderClub();
   };
   refetchClub(clubId, function () {
-    var afterChat = function () { if (typeof loadClubReviews === 'function') loadClubReviews(clubId, done); else done(); };
+    var afterReviews = function () { if (typeof loadClubJoinRequests === 'function') loadClubJoinRequests(clubId, done); else done(); };   // President of a private club
+    var afterChat = function () { if (typeof loadClubReviews === 'function') loadClubReviews(clubId, afterReviews); else afterReviews(); };
     var afterMembers = function () { if (typeof loadClubChat === 'function') loadClubChat(clubId, afterChat); else afterChat(); };
     if (typeof loadClubMembers === 'function') loadClubMembers(clubId, afterMembers); else afterMembers();
   });
@@ -182,6 +183,7 @@ function currentViewName() { return VIEWS.find(function (v) { return !$('view-' 
 
 function renderClub() {
   var club = getClub(currentClubId); if (!club) return;
+  if (typeof isLockedClub === 'function' && isLockedClub(club)) return renderLockedClub(club);   // private + not a member: name only
   var owner = ownerOf(club), role = roleInClub(club), member = isClubMember(club);
   var relBadge = owner ? renderBadge(t('you_pres'), 'join') : (member ? renderBadge('You: ' + role, 'join') : '');
   var tabs = '';                                           // About/Manage tabs removed — editing is inline (gear/pens)
@@ -388,6 +390,9 @@ function rosterHTML(club) {
   var list = sortedRoster(club);
   if (!list.length) return '';
   var title = secTitle(t('sec_members') + ' (' + list.length + ')', ownerOf(club) ? 'editClubRoster(\'' + club.id + '\')' : '', 'gear');
+  if (ownerOf(club) && typeof hasUnseenRequests === 'function' && hasUnseenRequests(club.id)) {
+    title = title.replace('class="sec-edit"', 'class="sec-edit has-dot" title="New join requests"');   // red dot: requests waiting
+  }
   // Non-members can't see the roster
   if (!isClubMember(club)) {
     return title + '<p class="chat-locked form-note">' + svgIcon('lock', 14) + ' ' + t('roster_gated') + '</p>';
@@ -764,6 +769,8 @@ function toggleJoin(clubId) {
   if (!currentUser) { pendingAuthAction = function () { toggleJoin(clubId); }; openAuth('login'); return; }
   var club = getClub(clubId); if (!club) return;
   if (isSampleClub(club)) { return toast('This is a sample club. It isn’t a real club, so it can’t be joined.'); }
+  // Private clubs take a request; the President approves it (requests.js).
+  if (club.recruitment === 'Private' && !isClubMember(club) && !ownerOf(club) && typeof toggleJoinRequest === 'function') return toggleJoinRequest(clubId);
   if (ownerOf(club)) { return leaveClubFlow(clubId); }     // owners must designate a new President first
   var joined = currentUser.joined.indexOf(clubId) !== -1;
   if (!joined) {

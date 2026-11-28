@@ -1521,3 +1521,26 @@ Object.assign(UI_PHRASES["fr"], {
 "To confirm: email the advisor at their school address, or call the school office.": "Pour confirmer : écris au professeur référent à son adresse du lycée, ou appelle l’accueil du lycée.",
 "To confirm: compare with the public listing (Google Maps, website) and call the business number.": "Pour confirmer : compare avec la fiche publique (Google Maps, site web) et appelle le numéro du commerce."
 });
+
+/* Private clubs: join requests */
+Object.assign(UI_PHRASES["fr"], {
+"Members": "Membres",
+"Request to join": "Demander à rejoindre",
+"Requested": "Demandé",
+"This club is private.": "Ce club est privé.",
+"This club is private": "Ce club est privé",
+"Only members can see its details, members, chat and reviews. Send a request, and the club’s President will review it.": "Seuls les membres peuvent voir ses détails, ses membres, sa discussion et ses avis. Envoie une demande et le président du club l’examinera.",
+"No requests right now.": "Aucune demande pour le moment.",
+"Accept": "Accepter",
+"Request sent.": "Demande envoyée.",
+"Request accepted.": "Demande acceptée.",
+"Request deleted.": "Demande supprimée.",
+"This club is private. Send a request to join.": "Ce club est privé. Envoie une demande pour le rejoindre.",
+"This club is public. You can join it directly.": "Ce club est public. Tu peux le rejoindre directement.",
+"You’re already in this club.": "Tu fais déjà partie de ce club.",
+"That request was already handled.": "Cette demande a déjà été traitée.",
+"Only the President can answer join requests.": "Seul le président peut répondre aux demandes d’adhésion.",
+"That person is banned from this club. Unban them first.": "Cette personne est bannie de ce club. Lève d’abord le bannissement.",
+"New join requests": "Nouvelles demandes d’adhésion",
+"New requests": "Nouvelles demandes"
+});

@@ -644,7 +644,11 @@ function setSession(rec) {
   // Register in the member directory FIRST (it links this member ID to the server account, which the
   // database needs before it accepts my writes), then sync my memberships.
   var prof = (typeof sbUpsertProfile === 'function') ? sbUpsertProfile() : Promise.resolve();
-  prof.then(function () { if (typeof reconcileMyMemberships === 'function') reconcileMyMemberships(); });
+  prof.then(function () {
+    // Signed in after the club list loaded: reload it, so private clubs I'm in unlock (it also syncs my memberships).
+    if (typeof _clubsServerLoaded !== 'undefined' && _clubsServerLoaded && typeof loadClubs === 'function') loadClubs();
+    else if (typeof reconcileMyMemberships === 'function') reconcileMyMemberships();
+  });
   if (typeof refreshMyBizIds === 'function') refreshMyBizIds();   // which businesses I own (asked of the server)
 }
 /* Read a preference from the account record (nested user.preferences first, then flat legacy) */
@@ -905,6 +909,7 @@ function doLogout() {
   renderAuthArea();
   if (typeof onLanguageChanged === 'function') onLanguageChanged();
   if (typeof refreshFavUI === 'function') refreshFavUI();
+  if (typeof loadClubs === 'function') loadClubs();   // as a guest again: private clubs go back to name-only
   showView('main');
   toast('You’ve been logged out.');
 }

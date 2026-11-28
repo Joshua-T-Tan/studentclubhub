@@ -1513,3 +1513,26 @@ Object.assign(UI_PHRASES["zh-TW"], {
 "To confirm: email the advisor at their school address, or call the school office.": "確認方式：寄電子郵件到指導老師的學校信箱，或致電學校辦公室。",
 "To confirm: compare with the public listing (Google Maps, website) and call the business number.": "確認方式：與公開資訊（Google 地圖、網站）比對，並致電商家號碼。"
 });
+
+/* Private clubs: join requests */
+Object.assign(UI_PHRASES["zh-TW"], {
+"Members": "成員",
+"Request to join": "申請加入",
+"Requested": "已申請",
+"This club is private.": "此社團為私密社團。",
+"This club is private": "此社團為私密社團",
+"Only members can see its details, members, chat and reviews. Send a request, and the club’s President will review it.": "只有成員才能查看其詳情、成員、聊天和評價。送出申請後，社長會進行審核。",
+"No requests right now.": "目前沒有申請。",
+"Accept": "接受",
+"Request sent.": "申請已送出。",
+"Request accepted.": "已接受申請。",
+"Request deleted.": "已刪除申請。",
+"This club is private. Send a request to join.": "此社團為私密社團。請送出加入申請。",
+"This club is public. You can join it directly.": "此社團為公開社團，可以直接加入。",
+"You’re already in this club.": "你已經是這個社團的成員。",
+"That request was already handled.": "該申請已處理。",
+"Only the President can answer join requests.": "只有社長可以處理加入申請。",
+"That person is banned from this club. Unban them first.": "此人已被該社團封鎖。請先解除封鎖。",
+"New join requests": "新的加入申請",
+"New requests": "新申請"
+});

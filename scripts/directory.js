@@ -144,13 +144,12 @@ function normalizeClub(c, i) {
     c.roster = (c.leaders || []).map(function (l) { return { name: l.name, role: l.role, memberId: null }; });
   }
 }
-/* Private clubs are unlisted: only their members see them in Browse, Top Clubs, stats, and filters
-   (anyone with the direct link can still open one). */
+/* Every club is listed in Browse, private ones too (like a private Instagram account: a
+   non-member sees only the name and can request to join, requests.js). Private clubs stay
+   out of Top Clubs and the stats. Banned users never see the club. */
 function isListedFor(c) {
   if (!c) return false;
-  if (typeof isBanned === 'function' && isBanned(c)) return false;
-  if (c.recruitment !== 'Private') return true;
-  return typeof isClubMember === 'function' && !!isClubMember(c);
+  return !(typeof isBanned === 'function' && isBanned(c));
 }
 function listedClubs() { return CLUBS.filter(isListedFor); }
 function membersLabel(n) { n = n || 0; return n + (n === 1 ? ' member' : ' members'); }
@@ -219,10 +218,16 @@ function sbSaveClub(club) {
 var _clubsServerLoaded = false;
 function loadClubs(cb) {
   if (typeof sbRest !== 'function') { if (typeof cb === 'function') cb(); return; }
-  sbRest('clubs?select=id,data').then(function (rows) {
-    rows = rows || [];
+  Promise.all([
+    sbRest('clubs?select=id,data'),
+    // Private clubs I'm not in come back as name-only stubs (requests.js shows them locked).
+    typeof sbRpc === 'function' ? sbRpc('private_club_stubs').catch(function () { return []; }) : [],
+    typeof loadMyJoinRequests === 'function' ? new Promise(function (ok) { loadMyJoinRequests(ok); }) : null
+  ]).then(function (res) {
+    var rows = res[0] || [];
     var byId = {};
     rows.forEach(function (r) { if (r && r.data && r.id) byId[r.id] = r.data; });
+    (res[1] || []).forEach(function (s) { if (s && s.id && !byId[s.id]) byId[s.id] = s; });
     rows.forEach(function (r) { if (r && r.data && r.id) _rememberClubBase(r.data); });
     SEED_CLUBS.forEach(function (s) { if (!byId[s.id]) byId[s.id] = cloneClub(s); });   // display only; the server copy wins
     Object.keys(_previewClubs).forEach(function (k) { if (!byId[k]) byId[k] = _previewClubs[k]; });   // private clubs opened by link stay open
@@ -539,7 +544,7 @@ function applyFilters() {
     if (sort === 'private' && c.recruitment !== 'Private') return false;
     if (q) {
       var hay = [c.name, c.clubId, c.category, c.school, c.district, c.zip, (c.tags || []).join(' '), (c.focus || []).join(' ')]
-        .join(' ').toLowerCase();
+        .filter(Boolean).join(' ').toLowerCase();
       if (hay.indexOf(q.replace(/^#/, '')) === -1) return false;
     }
     return true;
@@ -577,6 +582,7 @@ function renderDirectory(list) {
 
 /* ---------- Reusable Club Card (no corner star, no rating chip) ---------- */
 function renderCard(club) {
+  if (typeof isLockedClub === 'function' && isLockedClub(club)) return lockedCardHTML(club);   // private + not a member: name only
   var saved = isFavorite(club.id);
   // Save is available on every card regardless of join/ownership (syncs with the banner star).
   var foot = '<button class="fav-btn ' + (saved ? 'on' : '') + '" onclick="toggleFavorite(\'' + club.id + '\')">' +
