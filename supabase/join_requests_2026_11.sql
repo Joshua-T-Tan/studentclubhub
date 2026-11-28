@@ -130,3 +130,8 @@ begin
   end if;
   return new;
 end $function$;
+
+-- ---------- follow-up (migration private_club_stub_school) ----------
+-- Stubs also carry the club's school, so students can find their school's private clubs
+-- (the school filter and search). Same as above, plus 'school', c.data->>'school'
+-- in both private_club_stubs() and the stub branch of club_preview().

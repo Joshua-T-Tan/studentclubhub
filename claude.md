@@ -166,7 +166,7 @@ feeds, Stripe/payout/bank fields, shoutouts, or any money movement or pricing.
 - Identify people by `memberId`, never by display name (names aren't unique).
 - A failed save must be visible: surface it with `toast`, don't swallow it.
 - Private clubs work like a **private Instagram account**: listed in Browse for
-  everyone, but a non-member gets only a name-only stub (`locked: true`, from
+  everyone, but a non-member gets only a name + school stub (`locked: true`, from
   `private_club_stubs()` / `club_preview()`), shown by `lockedCardHTML` /
   `renderLockedClub` with **Request to join**. They stay out of Top Clubs and stats.
   The President answers in Members & roles → Requests (requests.js).

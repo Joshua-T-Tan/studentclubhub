@@ -1,6 +1,6 @@
 /* ============================================================
    requests.js — private clubs work like a private Instagram account.
-   Non-members see a private club only as its name (a "locked" stub
+   Non-members see a private club only as its name + school (a "locked" stub
    from private_club_stubs() / club_preview()), with Request to join.
    The President answers in Members & roles → Requests (Accept adds
    them as a Member; Delete voids it, and they may ask again). A red
@@ -63,6 +63,7 @@ function lockedCardHTML(club) {
       '<button class="card-flag" title="Report this club" onclick="event.stopPropagation(); openReport(\'club\',\'' + club.id + '\',\'' + jsArg(club.name) + '\')">' + (typeof ICON_FLAG !== 'undefined' ? ICON_FLAG : '') + '</button></div>' +
     '<div class="card-body">' +
       '<div class="card-title" onclick="openClub(\'' + club.id + '\')"><h3>' + escHtml(club.name) + '</h3></div>' +
+      (club.school ? '<div class="card-meta">' + escHtml(club.school) + '</div>' : '') +
       '<p class="card-desc locked-line">' + svgIcon('lock', 14) + '<span>This club is private.</span></p>' +
       '<div class="chips">' + recruitBadge('Private') + '</div>' +
       '<div class="card-foot">' + joinRequestButton(club) +
@@ -77,7 +78,7 @@ function renderLockedClub(club) {
       '<div class="biz-hero-info container"><div class="name-row"><h1>' + escHtml(club.name) + '</h1>' +
         '<button class="name-ico share" title="' + escAttr(t('share_club')) + '" onclick="openShare(\'' + club.id + '\')">' + ICON_SHARE + '</button>' +
         '<button class="name-ico flag" title="Report this club" onclick="openReport(\'club\',\'' + club.id + '\',\'' + jsArg(club.name) + '\')">' + (typeof ICON_FLAG !== 'undefined' ? ICON_FLAG : '') + '</button></div>' +
-        '<div class="biz-tagline">' + recruitBadge('Private') + '</div></div></div>' +
+        '<div class="biz-tagline">' + (club.school ? '<span class="biz-cuisines">' + escHtml(club.school) + '</span>' : '') + recruitBadge('Private') + '</div></div></div>' +
     '<div class="biz-wrap"><div class="locked-club">' +
       '<div class="locked-ico">' + svgIcon('lock', 34) + '</div>' +
       '<h2>This club is private</h2>' +
