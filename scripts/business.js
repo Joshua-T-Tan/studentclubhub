@@ -46,7 +46,9 @@ function sbRest(path, opts) {
           var msg = (d && (d.message || d.hint || d.details || d.error)) || ('Request failed (' + res.status + ').');
           if (/row-level security|permission denied/i.test(msg)) msg = 'You don’t have permission to do that. If you’re signed in, try logging out and back in.';
           else if (/JWT expired/i.test(msg)) msg = 'Your session expired. Please log in again.';
-          var err = new Error(msg); err.status = res.status; err.code = d && d.code; throw err;
+          var err = new Error(msg); err.status = res.status; err.code = d && d.code;
+          if (err.code === 'SCH2FA' && typeof twofaRequired === 'function') twofaRequired();   // unfinished 2-step sign-in
+          throw err;
         });
       }, function () { throw new Error('Couldn’t reach the server. Check your connection and try again.'); });
   };

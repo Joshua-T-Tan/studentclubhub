@@ -1555,3 +1555,14 @@ Object.assign(UI_PHRASES["es"], {
 "New join requests": "Nuevas solicitudes para unirse",
 "New requests": "Nuevas solicitudes"
 });
+
+/* Two-step sign-in + rate limits */
+Object.assign(UI_PHRASES["es"], {
+"Finish signing in with the code we emailed you.": "Termina de iniciar sesión con el código que te enviamos por correo.",
+"Please log in with your password again.": "Vuelve a iniciar sesión con tu contraseña.",
+"That took too long. Please log in with your password again.": "Pasó demasiado tiempo. Vuelve a iniciar sesión con tu contraseña.",
+"Enter the code we emailed you.": "Introduce el código que te enviamos por correo.",
+"You’re sending messages too fast. Wait a moment and try again.": "Estás enviando mensajes demasiado rápido. Espera un momento e inténtalo de nuevo.",
+"You’re doing that too often. Please wait a while and try again.": "Lo estás haciendo con demasiada frecuencia. Espera un rato e inténtalo de nuevo.",
+"For your security, please log in again with your password and the code we email you.": "Por tu seguridad, vuelve a iniciar sesión con tu contraseña y el código que te enviaremos por correo."
+});

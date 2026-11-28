@@ -1536,3 +1536,14 @@ Object.assign(UI_PHRASES["ja"], {
 "New join requests": "新しい参加リクエスト",
 "New requests": "新しいリクエスト"
 });
+
+/* Two-step sign-in + rate limits */
+Object.assign(UI_PHRASES["ja"], {
+"Finish signing in with the code we emailed you.": "メールでお送りしたコードでログインを完了してください。",
+"Please log in with your password again.": "もう一度パスワードでログインしてください。",
+"That took too long. Please log in with your password again.": "時間がかかりすぎました。もう一度パスワードでログインしてください。",
+"Enter the code we emailed you.": "メールでお送りしたコードを入力してください。",
+"You’re sending messages too fast. Wait a moment and try again.": "メッセージの送信が速すぎます。少し待ってからもう一度お試しください。",
+"You’re doing that too often. Please wait a while and try again.": "操作の回数が多すぎます。しばらく待ってからもう一度お試しください。",
+"For your security, please log in again with your password and the code we email you.": "安全のため、パスワードとメールでお送りするコードでもう一度ログインしてください。"
+});

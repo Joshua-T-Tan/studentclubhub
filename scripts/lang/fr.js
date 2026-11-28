@@ -1544,3 +1544,14 @@ Object.assign(UI_PHRASES["fr"], {
 "New join requests": "Nouvelles demandes d’adhésion",
 "New requests": "Nouvelles demandes"
 });
+
+/* Two-step sign-in + rate limits */
+Object.assign(UI_PHRASES["fr"], {
+"Finish signing in with the code we emailed you.": "Termine ta connexion avec le code que nous t’avons envoyé par e-mail.",
+"Please log in with your password again.": "Reconnecte-toi avec ton mot de passe.",
+"That took too long. Please log in with your password again.": "C’était trop long. Reconnecte-toi avec ton mot de passe.",
+"Enter the code we emailed you.": "Saisis le code que nous t’avons envoyé par e-mail.",
+"You’re sending messages too fast. Wait a moment and try again.": "Tu envoies des messages trop vite. Attends un instant et réessaie.",
+"You’re doing that too often. Please wait a while and try again.": "Tu fais cela trop souvent. Attends un moment et réessaie.",
+"For your security, please log in again with your password and the code we email you.": "Pour ta sécurité, reconnecte-toi avec ton mot de passe et le code que nous t’enverrons par e-mail."
+});

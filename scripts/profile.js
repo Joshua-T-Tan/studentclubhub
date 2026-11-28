@@ -304,7 +304,9 @@ function settingsAccount() {
 }
 function toggle2fa() {
   var nv = !currentUser.twofa;
-  sbUpdateUser({ data: { twofa: nv } }).then(function () {
+  // The server holds the switch (and enforces it); the account metadata copy is just for display.
+  sbRpc('set_twofa', { p_on: nv }).then(function () {
+    sbUpdateUser({ data: { twofa: nv } }).catch(function () {});
     currentUser.twofa = nv; persistUser(); renderSettings();
     toast(nv ? 'Two-factor authentication enabled.' : 'Two-factor authentication disabled.');
   }).catch(function (ex) { toast(ex.message); });
@@ -339,7 +341,8 @@ function doChangePassword() {
   if (nw === cur) return toast('Pick a new password that’s different from your current one.');
   if (nw !== cf) return toast('New passwords don’t match.');
   // Re-check the current password with the server, then save the new one there.
-  sbPasswordLogin(currentUser.email, cur).then(function () { return sbUpdateUser({ password: nw, data: { has_password: true } }); }).then(function () {
+  // With 2FA on, check the password without swapping in a new (password-only) session.
+  (currentUser.twofa ? sbCheckPassword : sbPasswordLogin)(currentUser.email, cur).then(function () { return sbUpdateUser({ password: nw, data: { has_password: true } }); }).then(function () {
     $('pwCurrent').value = ''; $('pwNew').value = ''; $('pwConfirm').value = '';
     toast('Your password has been updated.');
   }).catch(function (ex) { toast(ex.status === 400 && /match/i.test(ex.message) ? 'Your current password is incorrect.' : ex.message); });
@@ -449,7 +452,7 @@ function confirmDeleteAccount() {
   // (and refuses while you still lead a club or own a business).
   var check = sbIsGoogleOnly()
     ? (typed.trim().toLowerCase() === me.email.toLowerCase() ? Promise.resolve() : Promise.reject({ status: 400 }))
-    : sbPasswordLogin(me.email, typed);
+    : sbCheckPassword(me.email, typed);
   check.then(function () { return sbRpc('delete_my_account'); }, function (ex) { if (ex.status === 400) { showErr(); return 'bad'; } throw ex; })
     .then(function (res) {
       if (res === 'bad') return;

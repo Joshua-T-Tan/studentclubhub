@@ -648,6 +648,10 @@ function setSession(rec) {
     // Signed in after the club list loaded: reload it, so private clubs I'm in unlock (it also syncs my memberships).
     if (typeof _clubsServerLoaded !== 'undefined' && _clubsServerLoaded && typeof loadClubs === 'function') loadClubs();
     else if (typeof reconcileMyMemberships === 'function') reconcileMyMemberships();
+    // The 2FA switch lives on the server; show what it says.
+    if (typeof sbRpc === 'function' && sbHasSession(currentUser.email)) sbRpc('my_twofa').then(function (on) {
+      if (currentUser && !!on !== !!currentUser.twofa) { currentUser.twofa = !!on; persistUser(); }
+    }).catch(function () {});
   });
   if (typeof refreshMyBizIds === 'function') refreshMyBizIds();   // which businesses I own (asked of the server)
 }
@@ -786,13 +790,15 @@ function submitLogin() {
   var email = ($('alEmail').value || '').trim().toLowerCase(), pass = $('alPass').value;
   if (!email || !pass) return authErr('Email and password are required.');
   authBusy('btnLogin', true, 'Logging in…');
-  sbPasswordLogin(email, pass).then(function (s) {
-    var rec = loadUsers()[email];
-    if ((s.user.meta && s.user.meta.twofa) || (rec && rec.twofa)) {   // 2FA: also prove the inbox with a code
-      sbSignOut(); otpMode = 'login2fa'; verifyEmail = email;
-      return sbSendOtp(email).then(function () { authStage = 'verify'; renderAuth(); startResendCooldown(60); });
-    }
-    return _afterServerLogin(email).then(function (r) { finishAuth('Welcome back, ' + r.name.split(' ')[0] + '!'); });
+  sbPasswordLogin(email, pass).then(function () {
+    // The SERVER decides whether this account uses 2FA (and notes that the password step passed).
+    return sbRpc('twofa_password_step').then(function (needCode) {
+      if (needCode) {   // 2FA: also prove the inbox with a code; until then this session can't do anything
+        sbSignOut('local'); otpMode = 'login2fa'; verifyEmail = email;
+        return sbSendOtp(email).then(function () { authStage = 'verify'; renderAuth(); startResendCooldown(60); });
+      }
+      return _afterServerLogin(email).then(function (r) { finishAuth('Welcome back, ' + r.name.split(' ')[0] + '!'); });
+    });
   }).catch(function (e) {
     var rec = loadUsers()[email];
     // Accounts made before server logins existed have their password only in this browser:
@@ -838,7 +844,11 @@ function submitVerify() {
   if (!code) return authErr('Enter the code from your email.');
   authBusy('btnVerify', true, 'Verifying…');
   sbVerifyOtp(verifyEmail, code).then(function () {
-    if (otpMode === 'login2fa') return _afterServerLogin(verifyEmail).then(function (r) { finishAuth('Welcome back, ' + r.name.split(' ')[0] + '!'); });
+    if (otpMode === 'login2fa') {   // step 2 of 2: the server marks this session as fully signed in
+      return sbRpc('twofa_complete').then(function () { return _afterServerLogin(verifyEmail); })
+        .then(function (r) { finishAuth('Welcome back, ' + r.name.split(' ')[0] + '!'); })
+        .catch(function (e3) { sbSignOut('local'); throw e3; });
+    }
     if (otpMode === 'upgrade') {
       return sbUpdateUser({ password: pendingReg.pass, data: { has_password: true } }).catch(function () {}).then(function () { return _afterServerLogin(verifyEmail); })
         .then(function (r) { pendingReg = null; finishAuth('You’re all set, ' + r.name.split(' ')[0] + '. Your account is now secured on the server.'); });
@@ -893,14 +903,23 @@ function finishAuth(msg) {
   if (typeof refreshFavUI === 'function') refreshFavUI();
 }
 
+/* The server refused a session that never finished 2-step sign-in (e.g. 2FA was turned on from
+   another device). Sign this browser out and ask for a fresh login. */
+var _twofaKick = false;
+function twofaRequired() {
+  if (_twofaKick) return; _twofaKick = true;
+  setTimeout(function () { _twofaKick = false; }, 5000);
+  if (currentUser) doLogout('local'); else if (typeof sbSignOut === 'function') sbSignOut('local');   // your other, signed-in devices stay signed in
+  toast('For your security, please log in again with your password and the code we email you.');
+}
 /* Confirm first, then log out and land on the Main Page (never a blank view). */
 function logout() {
   openConfirm('Log out?', 'Are you sure you want to log out of Student Club Hub?', ICON_LOGOUT, doLogout);
 }
-function doLogout() {
+function doLogout(scope) {   // scope 'local' = only this browser (default: everywhere)
   persistUser();
   currentUser = null;
-  if (typeof sbSignOut === 'function') sbSignOut();
+  if (typeof sbSignOut === 'function') sbSignOut(typeof scope === 'string' ? scope : undefined);
   if (typeof isAdminUser !== 'undefined') isAdminUser = false;
   if (typeof _myBizIds !== 'undefined') _myBizIds = [];
   clearSessionEmail();

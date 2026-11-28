@@ -1536,3 +1536,14 @@ Object.assign(UI_PHRASES["zh-TW"], {
 "New join requests": "新的加入申請",
 "New requests": "新申請"
 });
+
+/* Two-step sign-in + rate limits */
+Object.assign(UI_PHRASES["zh-TW"], {
+"Finish signing in with the code we emailed you.": "請使用我們透過電子郵件寄送的驗證碼完成登入。",
+"Please log in with your password again.": "請重新使用密碼登入。",
+"That took too long. Please log in with your password again.": "耗時過長。請重新使用密碼登入。",
+"Enter the code we emailed you.": "請輸入我們透過電子郵件寄送的驗證碼。",
+"You’re sending messages too fast. Wait a moment and try again.": "你傳送訊息太快了。請稍候片刻再試。",
+"You’re doing that too often. Please wait a while and try again.": "操作過於頻繁。請稍後再試。",
+"For your security, please log in again with your password and the code we email you.": "為了你的安全，請使用密碼和我們透過電子郵件寄送的驗證碼重新登入。"
+});

@@ -87,9 +87,20 @@ function sbUpdateUser(patch) {
     });
   });
 }
-function sbSignOut() {
+/* scope 'local' ends only this browser's session (used between the two 2FA steps);
+   the default ends the account's sessions everywhere (Log out). */
+function sbSignOut(scope) {
   var tok = sbSession && sbSession.access_token; _sbStore(null);
-  if (tok) sbFetch('/auth/v1/logout', {}, 'POST', tok).catch(function () {});
+  if (tok) sbFetch('/auth/v1/logout' + (scope ? '?scope=' + scope : ''), {}, 'POST', tok).catch(function () {});
+}
+/* Check a password WITHOUT replacing the current session (Settings: change password, delete
+   account). A fresh password-only session wouldn't count as two-step signed in, so the throwaway
+   session is ended right away. Rejects with status 400 when the password is wrong. */
+function sbCheckPassword(email, password) {
+  return sbFetch('/auth/v1/token?grant_type=password', { email: email, password: password }).then(function (s) {
+    if (s && s.access_token) sbFetch('/auth/v1/logout?scope=local', {}, 'POST', s.access_token).catch(function () {});
+    return true;
+  });
 }
 
 /* ---- "Continue with Google" ----

@@ -222,7 +222,20 @@ Schema + policies: `supabase/security_2026_10.sql` (and later `supabase/*.sql`).
 - **Business media** uploads are owner-only, into `biz/<business id>/`, images and videos only (storage policy + bucket MIME list). Never put codes in the JS.
 - **Rollout switch:** `app_settings.legacy_writes` = `'on'` lets old anonymous
   writes through (transition only). It must be `'off'` in production.
-- **Known limits:** 2FA (email code at login) is enforced by the site, not the
-  server. Listings go live immediately once published with a valid invite code.
+- **2FA is enforced by the server** (`supabase/twofa_ratelimit_2026_11.sql`): the switch
+  lives in `account_security` (not user metadata). Login = password →
+  `twofa_password_step()` → (if on) `sbSignOut('local')` + emailed code → `twofa_complete()`,
+  which lists the session in `twofa_sessions`. `check_request()` (PostgREST pre-request)
+  refuses any other request from an unfinished session (code `SCH2FA` → `twofaRequired()`
+  logs that browser out), and `my_member_id` / `is_admin` / `owns_business` /
+  `my_business_ids` return nothing for it (covers Storage + Realtime). Google sign-ins
+  count as finished. Re-checking a password in Settings uses `sbCheckPassword` (never
+  swaps the session). Undo the pre-request with `alter role authenticator reset pgrst.db_pre_request`.
+- **Rate limits** (same file): `trg_rate_limit` caps how fast one account can post chat
+  (15/min), reviews, reports, contact messages, join and partnership requests; admins exempt.
+- **Security headers** live in `vercel.json` (CSP: scripts/styles from this site only, plus
+  Google Fonts; API calls only to our Supabase project; no framing). Inline `onclick`
+  handlers need `'unsafe-inline'`, so new outside scripts/hosts must be added there.
+- **Known limits:** Listings go live immediately once published with a valid invite code.
   Accounts made before server logins upgrade on their next login via an emailed
   code, so working auth email (SMTP) is required.
