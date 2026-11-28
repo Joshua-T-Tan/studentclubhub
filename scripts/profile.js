@@ -110,12 +110,18 @@ function _populateProfileLists(name, isSelf, rec) {
           return (ids && ids.length) ? sbRest('businesses?id=in.(' + ids.map(encodeURIComponent).join(',') + ')&select=' + BIZ_SELECT) : [];
         }).catch(function () { return []; })
       : Promise.resolve([]);
+    // Rosters are members-only, so someone else's clubs come from member_clubs()
+    // (empty when their profile is private; private clubs only if I'm in them too).
     var memP = (!isSelf && pp.memberId)
-      ? sbRest('club_members?member_id=eq.' + encodeURIComponent(pp.memberId) + '&select=club_id').catch(function () { return []; })
+      ? sbRpc('member_clubs', { p_member: pp.memberId }).catch(function () { return []; })
       : Promise.resolve(null);
     Promise.all([bizP, memP]).then(function (res) {
       if (currentProfileName !== name) return;
       var bizzes = res[0] || [], mem = res[1];
+      (mem || []).forEach(function (r) {   // officers I can't see in a roster still count as leading that club
+        var c = r.role && r.role !== 'Member' ? getClub(r.club_id) : null;
+        if (c && led.indexOf(c) === -1) led.push(c);
+      });
       // Cache fetched shops so their cards' "View Details" can open them.
       // Visitors don't see private listings; your own profile shows everything you own.
       if (!isSelf) bizzes = bizzes.filter(function (b) { return !b.is_private; });

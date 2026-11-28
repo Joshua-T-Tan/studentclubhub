@@ -9,7 +9,7 @@
    and everyone is asked again. Policy text is English (marked
    data-no-tr). Loaded last.
    ============================================================ */
-var LEGAL_VERSION = '2026-10-26', LEGAL_UPDATED = 'October 27, 2026', LEGAL_EMAIL = 'support@studentclubhub.com';
+var LEGAL_VERSION = '2026-10-26', LEGAL_UPDATED = 'November 27, 2026', LEGAL_EMAIL = 'support@studentclubhub.com';
 
 function _legalSections(kind) {
   var mail = '<a class="link" href="mailto:' + LEGAL_EMAIL + '">' + LEGAL_EMAIL + '</a>';
@@ -22,9 +22,10 @@ function _legalSections(kind) {
       '<li><strong>Verification requests:</strong> if you ask for the Verified seal, the answers you give (such as your contact details, your club advisor’s name and school email, or your business’s phone and address). Only admins see them, and we use them only to confirm the listing.</li>' +
       '<li><strong>Basic technical data:</strong> settings saved in your browser (such as language, theme and saved clubs) and the standard information any website receives when you visit (such as your browser type). We do not use advertising trackers.</li></ul>'],
     ['How we use it', 'To run the site: create and secure your account, show the clubs, businesses and profiles you and others publish, deliver features like club chat, reviews, partnerships and promotions, send sign-in codes and account emails, review reports and keep the community safe, and answer your messages. We do not sell your personal information and we do not use it for advertising.'],
-    ['What other people can see', '<ul><li>Club and business pages, reviews, promotions and live partnerships are public.</li>' +
-      '<li>Your name and the profile details you choose to show are public unless you make your profile private in Settings.</li>' +
-      '<li>Club rosters and club chat are visible to that club’s members.</li>' +
+    ['What other people can see', '<ul><li>Club and business pages, reviews, promotions and live partnerships are public, except for private clubs.</li>' +
+      '<li>Private clubs don’t appear in Browse or search. Only their members, and people the club shares its link with, can open their page, and only members can see their reviews.</li>' +
+      '<li>Your name and the profile details you choose to show are public unless you make your profile private in Settings. A private profile hides your details and the clubs you’re in.</li>' +
+      '<li>Club rosters and club chat are visible only to that club’s members.</li>' +
       '<li>Your email address is never shown to other users. Clubs and businesses show only the public contact email they choose to list.</li></ul>'],
     ['Who helps us run the site', 'We use a small number of trusted service providers to run the site: a database, login and file-storage provider, a website hosting provider, an email provider that sends sign-in codes and account emails, and Google sign-in (only if you choose “Continue with Google”). They may only use your information to provide their service to us. We may also share information if the law requires it, or to protect the safety of our users.'],
     ['How long we keep it', 'We keep your information while your account is open. You can delete your account at any time in Settings → Account; this removes your profile and your club memberships. Content you posted in a club may remain in that club’s history. Reports and records we need for safety or legal reasons may be kept for a limited time.'],

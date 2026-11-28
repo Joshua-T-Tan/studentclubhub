@@ -165,7 +165,9 @@ feeds, Stripe/payout/bank fields, shoutouts, or any money movement or pricing.
 - Identify people by `memberId`, never by display name (names aren't unique).
 - A failed save must be visible: surface it with `toast`, don't swallow it.
 - Private clubs are **unlisted**: hidden from Browse / Top Clubs / stats for
-  non-members (`isListedFor`), still reachable by direct link.
+  non-members (`isListedFor`), still reachable by direct link. The server enforces
+  it too: non-members don't get the club row; `?club=CODE` opens it through
+  `club_preview()` (`_fetchClubPreview`, kept in `_previewClubs`).
 - Guard DOM lookups (`el && ...`) so a missing element never throws.
 - One responsibility per function; name functions for what they render/do.
 - Keep `localStorage` keys namespaced with the `sch_` prefix.
@@ -174,7 +176,7 @@ feeds, Stripe/payout/bank fields, shoutouts, or any money movement or pricing.
 
 Schema + policies: `supabase/security_2026_10.sql` (and later `supabase/*.sql`).
 
-- **Real accounts + row-level security.** Reads are public (it's a directory);
+- **Real accounts + row-level security.** Reads are public (it's a directory) except rosters, chat and private clubs (below);
   writes need a signed-in user and are checked in the database, not the browser:
   Presidents manage their club (roles, bans, hand-off via `transfer_presidency` — exactly one President per club, enforced by a unique index — delete via `delete_club`),
   officers edit club content, owners edit their business, authors edit their own
@@ -197,6 +199,12 @@ Schema + policies: `supabase/security_2026_10.sql` (and later `supabase/*.sql`).
   `BIZ_SELECT` (never `select=*`). Ownership comes from `my_business_ids()` /
   `member_business_ids()` (`isBizOwner` reads `_myBizIds`), the profile row is
   written by `save_my_profile()` and found by `claim_my_profile()`.
+- **Rosters and chat are members-only in the database** (`supabase/privacy_2026_11.sql`):
+  `club_members` / `club_chat` return rows only for clubs you're in (plus your own
+  membership rows); private clubs' reviews too. Everyone else gets counts from
+  `club_member_counts()` and a person's clubs from `member_clubs()` (empty for a
+  private profile). Never read another club's roster to show counts. Club JSON
+  never stores `roster` / `memberCount` (a trigger strips them).
 - **Club chat rules live in the database** (`supabase/club_roles_2026_10.sql`): officers-only chat, announcements and system notices are checked by a trigger, and the sender's / reviewer's / member's name always comes from their account. Joining or leaving only touches `club_members` (members can't save the club record). Use the site's `askText()` pop-up, not `window.prompt()` (blocked in in-app browsers).
 - **Club records carry no emails.** A trigger strips `email` from `clubs.data.leaders[]` / `roster[]` on every write; the club's public contact address is `data.email`, which the President types in.
 - **Partnerships and promotions are enforced in the database** (`supabase/partnerships_v2_2026_10.sql`): only the side whose turn it is can approve or counter, names come from the real listings, at most 3 active partnerships per club/business and 3 running promotions per business, and hidden promotions aren't readable by visitors.

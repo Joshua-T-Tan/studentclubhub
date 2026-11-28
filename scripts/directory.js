@@ -225,6 +225,7 @@ function loadClubs(cb) {
     rows.forEach(function (r) { if (r && r.data && r.id) byId[r.id] = r.data; });
     rows.forEach(function (r) { if (r && r.data && r.id) _rememberClubBase(r.data); });
     SEED_CLUBS.forEach(function (s) { if (!byId[s.id]) byId[s.id] = cloneClub(s); });   // display only; the server copy wins
+    Object.keys(_previewClubs).forEach(function (k) { if (!byId[k]) byId[k] = _previewClubs[k]; });   // private clubs opened by link stay open
     CLUBS = Object.keys(byId).map(function (k) { return byId[k]; });
     CLUBS.forEach(function (c, i) { normalizeClub(c, i); });
     _clubsServerLoaded = true;
@@ -244,7 +245,38 @@ function _openClubFromQuery() {
   if (_deepLinkDone) return; _deepLinkDone = true;
   var dl = location.search.match(/[?&]club=([A-Za-z0-9]+)/); if (!dl) return;
   var dc = getClubByClubId(dl[1]);
-  if (dc) openClub(dc.id); else toast('That club link isn’t valid anymore.');
+  if (dc) return openClub(dc.id);
+  // Not in the list: it may be a private club (the server lists those only for members).
+  _fetchClubPreview(dl[1]).then(function (p) { if (p) openClub(p.id); else toast('That club link isn’t valid anymore.'); });
+}
+/* Private clubs a visitor opened from a share link. club_preview(code) returns the page
+   without its roster or ban list, plus the member count. */
+var _previewClubs = {};
+function _fetchClubPreview(code) {
+  if (typeof sbRpc !== 'function' || !code) return Promise.resolve(null);
+  return sbRpc('club_preview', { p_code: String(code).toUpperCase() }).then(function (d) {
+    if (!d || !d.id) return null;
+    normalizeClub(d, 0); _previewClubs[d.id] = d;
+    var i = CLUBS.findIndex(function (c) { return c.id === d.id; });
+    if (i > -1) CLUBS[i] = d; else CLUBS.push(d);
+    return d;
+  }).catch(function () { return null; });
+}
+/* Member counts for every club I may see (rosters themselves are members-only). */
+function _fetchMemberCounts() {
+  if (typeof sbRpc !== 'function') return Promise.resolve(null);
+  return sbRpc('club_member_counts').then(function (rows) {
+    var by = {}; (rows || []).forEach(function (r) { by[r.club_id] = r.members; }); return by;
+  }).catch(function () { return null; });
+}
+function _applyMemberCounts(by) {
+  if (!by) return;
+  CLUBS.forEach(function (c) { if (by[c.id] != null) c.memberCount = by[c.id]; });
+}
+/* A club whose roster I can't see: refresh just its count (private ones via their link preview). */
+function _refreshClubCount(club) {
+  if (club.recruitment === 'Private' && club.clubId) return _fetchClubPreview(club.clubId);
+  return _fetchMemberCounts().then(_applyMemberCounts);
 }
 /* ---------- Club members (roster) sync — Step 2 ---------- */
 function _memberToRosterEntry(r) { return { name: r.name, role: r.role, memberId: r.member_id }; }
@@ -264,21 +296,30 @@ function _applyMembers(club, rows) {
 /* Fetch a club's members (club_members is the source of truth for rosters and roles). */
 function loadClubMembers(clubId, cb) {
   if (typeof sbRest !== 'function') { if (typeof cb === 'function') cb(); return; }
+  var done = function () { if (typeof cb === 'function') cb(); };
   sbRest('club_members?club_id=eq.' + encodeURIComponent(clubId) + '&select=*&order=joined_at.asc').then(function (rows) {
+    rows = rows || [];
     var club = getClub(clubId);
     // An empty list is the truth too (sample clubs with no real members keep their demo roster for display only).
-    if (club && (rows && rows.length || !(club.roster || []).some(function (m) { return !m.memberId; }))) _applyMembers(club, rows);
-    if (typeof cb === 'function') cb();
-  }).catch(function () { if (typeof cb === 'function') cb(); });
+    if (club && (rows.length || !(club.roster || []).some(function (m) { return !m.memberId; }))) _applyMembers(club, rows);
+    // The server shows a roster only to the club's members; everyone else gets the count instead.
+    if (club && !rows.length && !isSampleClub(club)) return _refreshClubCount(club).then(done, done);
+    done();
+  }).catch(done);
 }
-/* One request for all rosters, so Browse cards, counts, and "am I a member?" never come from a stale club blob. */
+/* My clubs' rosters (the server returns only those) + every visible club's member count,
+   so Browse cards, counts, and "am I a member?" never come from a stale club blob. */
 function _loadAllMembers() {
   if (typeof sbRest !== 'function') return;
-  sbRest('club_members?select=club_id,member_id,name,role&order=joined_at.asc').then(function (rows) {
-    var by = {}; (rows || []).forEach(function (r) { (by[r.club_id] = by[r.club_id] || []).push(r); });
+  Promise.all([
+    sbRest('club_members?select=club_id,member_id,name,role&order=joined_at.asc').catch(function () { return null; }),
+    _fetchMemberCounts()
+  ]).then(function (res) {
+    var by = {}; (res[0] || []).forEach(function (r) { (by[r.club_id] = by[r.club_id] || []).push(r); });
     CLUBS.forEach(function (c) { if (by[c.id]) _applyMembers(c, by[c.id]); });
+    _applyMemberCounts(res[1]);
     renderStats(); renderTopClubs(); if (typeof applyFilters === 'function') applyFilters();
-  }).catch(function () {});
+  });
 }
 /* Roster writes report a refusal (row-level security answers "0 rows changed", not an error). */
 function _memberWrite(path, opts, failMsg) {
@@ -332,11 +373,22 @@ function refetchClub(id, cb) {
   if (typeof sbRest !== 'function') { if (typeof cb === 'function') cb(); return; }
   sbRest('clubs?id=eq.' + encodeURIComponent(id) + '&select=data').then(function (rows) {
     var d = rows && rows[0] && rows[0].data, i = CLUBS.findIndex(function (c) { return c.id === id; });
-    if (d) { _rememberClubBase(d); normalizeClub(d, 0); if (i > -1) CLUBS[i] = d; else CLUBS.push(d); }
-    else if (Array.isArray(rows) && i > -1) {   // the server has no such club any more: it was deleted
-      CLUBS.splice(i, 1); delete _clubBase[id];
-      if (currentUser && currentUser.joined) { var j = currentUser.joined.indexOf(id); if (j > -1) { currentUser.joined.splice(j, 1); if (typeof persistUser === 'function') persistUser(); } }
-      cacheClubsLocally(); if (typeof applyFilters === 'function') applyFilters();
+    if (d) {
+      _rememberClubBase(d); normalizeClub(d, 0);
+      if (i > -1) { if (d.memberCount == null) d.memberCount = CLUBS[i].memberCount; CLUBS[i] = d; } else CLUBS.push(d);   // counts aren't in the blob
+      delete _previewClubs[id];
+    } else if (Array.isArray(rows) && i > -1) {
+      // Not returned: deleted, or a private club I'm not in (its link still opens the preview).
+      var code = CLUBS[i].clubId;
+      return _fetchClubPreview(code).then(function (p) {
+        var k = CLUBS.findIndex(function (c) { return c.id === id; });
+        if (!p && k > -1) {   // the server has no such club any more: it was deleted
+          CLUBS.splice(k, 1); delete _clubBase[id]; delete _previewClubs[id];
+          if (currentUser && currentUser.joined) { var j = currentUser.joined.indexOf(id); if (j > -1) { currentUser.joined.splice(j, 1); if (typeof persistUser === 'function') persistUser(); } }
+          cacheClubsLocally(); if (typeof applyFilters === 'function') applyFilters();
+        }
+        if (typeof cb === 'function') cb();
+      });
     }
     if (typeof cb === 'function') cb();
   }).catch(function () { if (typeof cb === 'function') cb(); });
