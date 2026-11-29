@@ -237,8 +237,8 @@ Schema + policies: `supabase/security_2026_10.sql` (and later `supabase/*.sql`).
   Google Fonts and Cloudflare Turnstile; API calls only to our Supabase project, Have I Been Pwned and Turnstile;
   only Turnstile may be framed; nobody may frame us). Inline `onclick`
   handlers need `'unsafe-inline'`, so new outside scripts/hosts must be added there.
-- **Bot check (Cloudflare Turnstile)** is built in (`sbCaptchaToken` / `_sbBotChecked` in supabase.js) but
-  **off while `TURNSTILE_SITE_KEY` is empty**. Password logins, code emails and password re-checks send a fresh
+- **Bot check (Cloudflare Turnstile)** is built in (`sbCaptchaToken` / `_sbBotChecked` in supabase.js);
+  `TURNSTILE_SITE_KEY` is set (empty = off). The widget only works on the hostnames listed in Cloudflare. Password logins, code emails and password re-checks send a fresh
   single-use token (`gotrue_meta_security.captcha_token`); Google sign-in skips it. Turn on in this order:
   put the PUBLIC site key in supabase.js and deploy, THEN switch on CAPTCHA in Supabase (Auth → Attack
   Protection, Turnstile, SECRET key). Reversing the order breaks every login until the site key is live.

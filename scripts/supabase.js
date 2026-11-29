@@ -110,7 +110,7 @@ function sbCheckPassword(email, password) {
    protection is switched on in Supabase (Auth → Attack Protection, with the SECRET key), every
    password login, code email and password check carries a fresh one-time token. Most people never
    see anything; a suspicious browser gets a small "are you a person?" box. Google sign-in skips it. */
-var TURNSTILE_SITE_KEY = '';
+var TURNSTILE_SITE_KEY = '0x4AAAAAAGYNkldJUb5eHpUr';   // public site key (Cloudflare Turnstile)
 var _tsLoading = null, _tsWidget = null;
 function _loadTurnstile() {
   if (window.turnstile) return Promise.resolve(window.turnstile);
