@@ -1567,3 +1567,17 @@ Object.assign(UI_PHRASES["fr"], {
 "This browser can’t run the “are you a person?” check. Try another browser.": "Ce navigateur ne peut pas lancer la vérification « êtes-vous une personne ? ». Essayez un autre navigateur.",
 "Heads up: your password has shown up in a data breach. Change it in Settings → Account.": "Attention : votre mot de passe est apparu dans une fuite de données. Changez-le dans Paramètres → Compte."
 });
+
+/* Admin 2FA + confirm it’s you */
+Object.assign(UI_PHRASES["fr"], {
+"Checking…": "Vérification…",
+"Enter your password.": "Saisissez votre mot de passe.",
+"Open Settings": "Ouvrir les Paramètres",
+"Confirm it’s you": "Confirmez que c’est vous",
+"For your security, enter your password to continue.": "Pour votre sécurité, saisissez votre mot de passe pour continuer.",
+"For your security, sign in with Google again, then try once more.": "Pour votre sécurité, reconnectez-vous avec Google, puis réessayez.",
+"For your security, please confirm it’s you first.": "Pour votre sécurité, confirmez d’abord que c’est bien vous.",
+"Please enter your password again.": "Veuillez saisir à nouveau votre mot de passe.",
+"Invite codes are used by creating a club or business.": "Les codes d’invitation s’utilisent en créant un club ou une entreprise.",
+"For security, the admin tools only work with two-factor authentication. Turn it on in Settings → Account (or sign in with Google), then come back.": "Par sécurité, les outils d’administration ne fonctionnent qu’avec l’authentification à deux facteurs. Activez-la dans Paramètres → Compte (ou connectez-vous avec Google), puis revenez."
+});

@@ -100,9 +100,24 @@ function sbSignOut(scope) {
    session is ended right away. Rejects with status 400 when the password is wrong. */
 function sbCheckPassword(email, password) {
   return _sbBotChecked('/auth/v1/token?grant_type=password', { email: email, password: password }).then(function (s) {
-    if (s && s.access_token) sbFetch('/auth/v1/logout?scope=local', {}, 'POST', s.access_token).catch(function () {});
-    return true;
+    if (!s || !s.access_token) return true;
+    // Tell the server "this person just re-entered their password" (unlocks account/club deletion and
+    // hand-offs for 10 minutes), then end the throwaway session.
+    var end = function () { sbFetch('/auth/v1/logout?scope=local', {}, 'POST', s.access_token).catch(function () {}); };
+    return fetch(SUPABASE_URL + '/rest/v1/rpc/confirm_reauth', {
+      method: 'POST', body: '{}',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + s.access_token, 'Content-Type': 'application/json' }
+    }).then(function () { end(); return true; }, function () { end(); return true; });
   });
+}
+/* Did this session sign in within the last `secs` seconds? (Reads the login times in the access token;
+   the server makes the real decision.) */
+function sbFreshLogin(secs) {
+  try {
+    var b = sbSession.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    var amr = JSON.parse(atob(b + '==='.slice((b.length + 3) % 4))).amr || [], now = Date.now() / 1000;
+    return amr.some(function (a) { return a && a.timestamp > now - secs; });
+  } catch (e) { return false; }
 }
 
 /* ---- Bot check (Cloudflare Turnstile) ----

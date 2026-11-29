@@ -309,6 +309,7 @@ function toggle2fa() {
     sbUpdateUser({ data: { twofa: nv } }).catch(function () {});
     currentUser.twofa = nv; persistUser(); renderSettings();
     toast(nv ? 'Two-factor authentication enabled.' : 'Two-factor authentication disabled.');
+    if (typeof refreshAdminFlag === 'function') refreshAdminFlag();   // admin tools need 2FA
   }).catch(function (ex) { toast(ex.message); });
 }
 /* Google sign-ups have no Student Club Hub password. This lets them add one so they can also use the
@@ -427,6 +428,39 @@ function toggleEmailNotif() { return;   // coming soon (see settingsAccount)
 }
 function _toggleEmailNotifLater() { currentUser.emailNotif = (currentUser.emailNotif === false); persistUser(); renderSettings(); toast(currentUser.emailNotif ? 'Email notifications on.' : 'Email notifications off.'); }
 function setLanguage(lang) { applyLanguage(lang); onLanguageChanged(); if (currentUser) { currentUser.lang = lang; persistUser(); } }
+/* "Confirm it's you" before dangerous actions (delete account, delete club, hand off a club). The
+   server refuses them unless this session signed in within 10 minutes or the password was just
+   re-entered (sbCheckPassword records that). Resolves when it's OK to go ahead; rejects with
+   { cancelled: true } if the person backs out. Google-only accounts sign in with Google again. */
+var _reauth = null;
+function confirmItsYou() {
+  if (typeof sbFreshLogin === 'function' && sbFreshLogin(540)) return Promise.resolve();
+  return new Promise(function (ok, bad) {
+    _reauth = { ok: ok, bad: bad };
+    var g = sbIsGoogleOnly();
+    $('bizBody').innerHTML = '<div class="modal-pad edit-modal"><div class="ro-head"><h3>Confirm it’s you</h3><button class="icon-btn" onclick="_reauthCancel()">✕</button></div>' +
+      '<div id="reErr" class="auth-error hidden"></div>' +
+      (g ? '<p class="form-note" style="margin-bottom:14px">For your security, sign in with Google again, then try once more.</p>' +
+           '<button class="btn primary block lg" onclick="sbSignInWithGoogle()">Continue with Google</button>'
+         : '<p class="form-note" style="margin-bottom:14px">For your security, enter your password to continue.</p>' +
+           '<div class="field"><label>Password</label><input id="rePass" type="password" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')_reauthSubmit()"></div>' +
+           '<button id="reGo" class="btn primary block lg" onclick="_reauthSubmit()">Continue</button>') + '</div>';
+    openOverlay('bizOverlay');
+    setTimeout(function () { var i = $('rePass'); if (i) i.focus(); }, 50);
+  });
+}
+function _reauthCancel() { var r = _reauth; _reauth = null; closeReach(); if (r) r.bad({ cancelled: true, message: '' }); }
+function _reauthSubmit() {
+  var pw = ($('rePass') && $('rePass').value) || '', err = function (m) { var e = $('reErr'); if (e) { e.textContent = m; e.classList.remove('hidden'); } };
+  if (!pw) return err('Enter your password.');
+  authBusy2('reGo', true, 'Checking…');
+  sbCheckPassword(currentUser.email, pw).then(function () {
+    var r = _reauth; _reauth = null; closeReach(); if (r) r.ok();
+  }).catch(function (ex) {
+    authBusy2('reGo', false);
+    err(ex.status === 400 && /match/i.test(ex.message) ? 'Incorrect password. Please try again.' : ex.message);
+  });
+}
 /* Deleting an account requires re-entering the correct password */
 function deleteAccount() { openDeleteAccount(); }
 function openDeleteAccount() {
@@ -450,10 +484,12 @@ function confirmDeleteAccount() {
   var me = currentUser;
   // The server checks the password, then removes the account, its profile and memberships
   // (and refuses while you still lead a club or own a business).
+  // Google-only accounts also need a recent Google sign-in (the server checks; confirmItsYou asks for it).
   var check = sbIsGoogleOnly()
     ? (typed.trim().toLowerCase() === me.email.toLowerCase() ? Promise.resolve() : Promise.reject({ status: 400 }))
+        .then(function () { if (sbFreshLogin(540)) return; closeDeleteAccount(); return confirmItsYou(); })
     : sbCheckPassword(me.email, typed);
-  check.then(function () { return sbRpc('delete_my_account'); }, function (ex) { if (ex.status === 400) { showErr(); return 'bad'; } throw ex; })
+  check.then(function () { return sbRpc('delete_my_account'); }, function (ex) { if (ex.cancelled) return 'bad'; if (ex.status === 400) { showErr(); return 'bad'; } throw ex; })
     .then(function (res) {
       if (res === 'bad') return;
       CLUBS.forEach(function (c) { var i = (c.roster || []).findIndex(function (m) { return m.memberId === me.memberId; }); if (i > -1) { c.roster.splice(i, 1); c.memberCount = c.roster.length; } });

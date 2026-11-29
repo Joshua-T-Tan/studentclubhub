@@ -739,7 +739,10 @@ function _presidencyStepByStep(clubId, memberId, leave) {
 /* Hand the presidency to another member (the server swaps roles, updates the club and posts the
    chat notice in one go). leave = the old President leaves the club instead of taking their role. */
 function _presidencyChange(clubId, memberId, leave) {
-  return sbRpc('transfer_presidency', { p_club: clubId, p_member: memberId, p_leave: !!leave }).catch(function (ex) {
+  return confirmItsYou().then(function () {
+    return sbRpc('transfer_presidency', { p_club: clubId, p_member: memberId, p_leave: !!leave });
+  }).catch(function (ex) {
+    if (ex && ex.cancelled) throw ex;
     // Database without transfer_presidency yet: do the same steps one at a time, in a safe order.
     if (ex && (ex.code === 'PGRST202' || ex.status === 404)) return _presidencyStepByStep(clubId, memberId, leave);
     throw ex;
@@ -748,19 +751,19 @@ function _presidencyChange(clubId, memberId, leave) {
     return new Promise(function (done) {
       refetchClub(clubId, function () { loadClubMembers(clubId, function () { loadClubChat(clubId, function () { if (currentClubId === clubId) renderClub(); afterMembershipChange(); done(); }); }); });
     });
-  }, function (ex) { toast(ex.message); throw ex; });
+  }, function (ex) { if (!ex.cancelled) toast(ex.message); throw ex; });
 }
 function deleteClub(clubId) {
   var club = getClub(clubId); if (!club || !ownerOf(club)) return;
   openConfirm('Delete “' + club.name + '”?', 'This permanently removes the club and its listing. This cannot be undone.', svgIcon('warning', 26), function () {
     // One server call removes the club with its members, chat, reviews, and live partnerships (President only).
-    sbRpc('delete_club', { p_id: clubId }).then(function () {
+    confirmItsYou().then(function () { return sbRpc('delete_club', { p_id: clubId }); }).then(function () {
       var i = CLUBS.indexOf(club); if (i > -1) CLUBS.splice(i, 1);
       var j = currentUser.joined.indexOf(clubId); if (j > -1) currentUser.joined.splice(j, 1);
       delete _clubBase[clubId]; persistUser(); saveUserClubs(null);
       if (typeof applyFilters === 'function') applyFilters(); buildSchoolFilter(); renderStats(); renderTopClubs();
       toast('Club deleted.'); showView('myclubs');
-    }).catch(function (ex) { toast(ex.message); });
+    }).catch(function (ex) { if (!ex.cancelled) toast(ex.message); });
   });
 }
 

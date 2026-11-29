@@ -231,6 +231,15 @@ Schema + policies: `supabase/security_2026_10.sql` (and later `supabase/*.sql`).
   `my_business_ids` return nothing for it (covers Storage + Realtime). Google sign-ins
   count as finished. Re-checking a password in Settings uses `sbCheckPassword` (never
   swaps the session). Undo the pre-request with `alter role authenticator reset pgrst.db_pre_request`.
+- **Admins need 2FA** (`supabase/hardening_2026_11.sql`): `is_admin()` is true only when the admin's
+  account has 2FA on (session finished both steps) or the session is a Google sign-in. An admin without it
+  sees "turn on 2FA" on the Admin page (`admin_needs_2fa()`); turning 2FA on re-checks (`refreshAdminFlag`).
+- **Fresh login for dangerous actions** (same file): `delete_my_account`, `delete_club` and
+  `transfer_presidency` refuse unless `_fresh_login()` (signed in within 10 minutes, or a password re-check
+  recorded by `confirm_reauth()`). The site asks first with `confirmItsYou()` (profile.js): password pop-up,
+  or "sign in with Google again" for Google-only accounts. `sbCheckPassword` records the re-check. Clubs can
+  only be deleted through `delete_club()` (the table's delete policy is admin-only).
+  `_consume_invite_code` only runs inside the club/business triggers.
 - **Rate limits** (same file): `trg_rate_limit` caps how fast one account can post chat
   (15/min), reviews, reports, contact messages, join and partnership requests; admins exempt.
 - **Security headers** live in `vercel.json` (CSP: scripts/styles from this site only, plus

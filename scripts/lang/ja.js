@@ -1559,3 +1559,17 @@ Object.assign(UI_PHRASES["ja"], {
 "This browser can’t run the “are you a person?” check. Try another browser.": "このブラウザでは「人間かどうか」の確認を実行できません。別のブラウザをお試しください。",
 "Heads up: your password has shown up in a data breach. Change it in Settings → Account.": "ご注意：あなたのパスワードはデータ漏えいで流出しています。設定 → アカウントで変更してください。"
 });
+
+/* Admin 2FA + confirm it’s you */
+Object.assign(UI_PHRASES["ja"], {
+"Checking…": "確認中…",
+"Enter your password.": "パスワードを入力してください。",
+"Open Settings": "設定を開く",
+"Confirm it’s you": "本人確認",
+"For your security, enter your password to continue.": "セキュリティのため、続けるにはパスワードを入力してください。",
+"For your security, sign in with Google again, then try once more.": "セキュリティのため、もう一度Googleでサインインしてから、再度お試しください。",
+"For your security, please confirm it’s you first.": "セキュリティのため、まず本人確認をしてください。",
+"Please enter your password again.": "もう一度パスワードを入力してください。",
+"Invite codes are used by creating a club or business.": "招待コードはクラブまたはビジネスを作成するときに使われます。",
+"For security, the admin tools only work with two-factor authentication. Turn it on in Settings → Account (or sign in with Google), then come back.": "セキュリティのため、管理ツールは2段階認証を有効にしている場合のみ使えます。設定 → アカウントで有効にする（またはGoogleでサインインする）と使えるようになります。"
+});

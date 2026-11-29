@@ -14,19 +14,25 @@
    last opened this page (like unread messages); the tiles show what's
    still waiting. Everything updates live (live.js). Loaded last.
    ============================================================ */
-var isAdminUser = false, adminTodo = 0;
+var isAdminUser = false, adminNeeds2fa = false, adminTodo = 0;
 var _admTab = 'reports', _admShowAll = { reports: false, messages: false }, _admPrevSeen = null;
 var KIND_LABEL = { club: 'Club', business: 'Business', user: 'User' };
 
 /* Ask the server whether the signed-in account is an admin (RLS only returns your own row). */
 function refreshAdminFlag() {
-  isAdminUser = false; adminTodo = 0;
+  isAdminUser = false; adminNeeds2fa = false; adminTodo = 0;
   if (!currentUser || typeof sbHasSession !== 'function' || !sbHasSession(currentUser.email)) { renderAuthArea(); return; }
   sbRest('admins?select=email').then(function (rows) {
-    isAdminUser = !!(rows && rows.length); renderAuthArea();
-    if (isAdminUser) refreshAdminBadge();
+    isAdminUser = !!(rows && rows.length);
+    // Admin powers need two-step sign-in (or Google). Without it the server treats you as a normal user.
+    return isAdminUser ? sbRpc('admin_needs_2fa').then(function (v) { adminNeeds2fa = !!v; }, function () {}) : null;
+  }).then(function () {
+    renderAuthArea();
+    if (isAdminUser && !adminNeeds2fa) refreshAdminBadge();
+    if ((typeof currentViewName === 'function') && currentViewName() === 'admin') renderAdmin();
   }).catch(function () {});
 }
+function _admOpenSecurity() { openSettings(); if (typeof settingsTab === 'function') settingsTab('account'); }
 function openAdmin() {
   if (!isAdminUser) return;
   _admPrevSeen = _admSeenAt();   // what was new before this visit gets a "New" tag
@@ -78,6 +84,11 @@ var ADMIN_TABS = [
 function renderAdmin() {
   var el = $('adminBody'); if (!el) return;
   if (!isAdminUser) { el.innerHTML = '<div class="page-head centered"><h1>Admin</h1><p>This page is for Student Club Hub admins.</p></div>'; return; }
+  if (adminNeeds2fa) {
+    el.innerHTML = '<div class="page-head centered"><h1>Admin</h1><p>For security, the admin tools only work with two-factor authentication. Turn it on in Settings → Account (or sign in with Google), then come back.</p>' +
+      '<p><button class="btn primary" onclick="_admOpenSecurity()">Open Settings</button></p></div>';
+    return;
+  }
   if (_admPrevSeen === null) { _admPrevSeen = _admSeenAt(); _admMarkSeen(); adminTodo = 0; renderAuthArea(); }
   el.innerHTML = '<div class="page-head centered"><h1>Admin</h1><p>Reports, messages, verification and invite codes, all in one place. New items appear here by themselves.</p></div>' +
     '<div class="adm-tiles" id="admTiles">' + ADMIN_TABS.map(function (t) {

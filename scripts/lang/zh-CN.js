@@ -1559,3 +1559,17 @@ Object.assign(UI_PHRASES["zh-CN"], {
 "This browser can’t run the “are you a person?” check. Try another browser.": "此浏览器无法运行“你是真人吗？”验证。请换一个浏览器。",
 "Heads up: your password has shown up in a data breach. Change it in Settings → Account.": "提醒：你的密码曾出现在数据泄露中。请在 设置 → 账户 中更改。"
 });
+
+/* Admin 2FA + confirm it’s you */
+Object.assign(UI_PHRASES["zh-CN"], {
+"Checking…": "正在检查…",
+"Enter your password.": "请输入你的密码。",
+"Open Settings": "打开设置",
+"Confirm it’s you": "确认是你本人",
+"For your security, enter your password to continue.": "为了你的安全，请输入密码以继续。",
+"For your security, sign in with Google again, then try once more.": "为了你的安全，请重新使用 Google 登录，然后再试一次。",
+"For your security, please confirm it’s you first.": "为了你的安全，请先确认是你本人。",
+"Please enter your password again.": "请重新输入你的密码。",
+"Invite codes are used by creating a club or business.": "邀请码会在创建社团或商家时使用。",
+"For security, the admin tools only work with two-factor authentication. Turn it on in Settings → Account (or sign in with Google), then come back.": "出于安全考虑，管理工具仅在开启两步验证后可用。请在 设置 → 账户 中开启（或使用 Google 登录），然后再回来。"
+});
