@@ -62,7 +62,7 @@ monetary features have been intentionally removed and must not be reintroduced.
 | `scripts/i18n-dom.js` + `scripts/lang/<code>.js` | Translates the site's fixed English UI text (buttons, labels, help text, toasts, FAQ) by watching the page and swapping known phrases; `lang/<code>.js` holds `UI_PHRASES` (exact phrases), `UI_HTML` (sentences with `<strong>`/`<em>`), `UI_PATTERNS` (messages with a name/number), loaded only when that language is picked. User-written content is skipped (`TR_SKIP`). **New UI text must be added to every lang file** (or use `t()` keys). Dates use `siteLocale()`. Loaded after auth.js. |
 | `scripts/schools.js` | Pre-populated LA-County high-school directory + district mapping (data + option builders), plus the site-wide **"Other" helpers** (`OTHER_LEN` = 30 characters, `otherBoxHTML`, `toggleOtherBox`, `pickOrOther`, `isCustomChoice`): every dropdown with "Other" shows a box to type your own answer, and a saved custom answer shows as Other + the text. Loaded first. |
 | `scripts/qr.js` | Self-contained offline QR-code generator (byte mode, EC level L, v1–5) for the Share Club modal. Loaded first. |
-| `scripts/supabase.js` | Minimal Supabase Auth email-OTP client (`sbSendOtp`/`sbVerifyOtp`) via plain `fetch`. Holds the public project URL + publishable key. Loaded before auth.js. |
+| `scripts/supabase.js` | Minimal Supabase Auth client (`sbSendOtp`/`sbVerifyOtp`, password login, Google) via plain `fetch`, plus the Turnstile bot check and the leaked-password check. Holds the public project URL + publishable key. Loaded before auth.js. |
 | `styles/theme.css` | The active "Paper" theme (red/yellow, graph paper, ink borders, hard shadows, Roboto). Loaded LAST; token-only re-skin. Remove its `<link>` to revert. |
 | `scripts/icons.js` | The drawn icon set (`svgIcon(name, size)`, line icons in one ink style) + doodles for blank banners: school supplies for clubs/About Us (`banner`, `page`, `card1-3`) and storefront items for businesses (`bizBanner`, `bizcard1-3`, via `cardDoodles(id, 'biz')`). Loaded before auth.js. |
 | `scripts/reviews.js` | Club reviews (members only, one per member) + homepage website reviews (static seeds + `site_reviews` table) and the shared review composer. Loaded right after modal.js. |
@@ -234,8 +234,18 @@ Schema + policies: `supabase/security_2026_10.sql` (and later `supabase/*.sql`).
 - **Rate limits** (same file): `trg_rate_limit` caps how fast one account can post chat
   (15/min), reviews, reports, contact messages, join and partnership requests; admins exempt.
 - **Security headers** live in `vercel.json` (CSP: scripts/styles from this site only, plus
-  Google Fonts; API calls only to our Supabase project; no framing). Inline `onclick`
+  Google Fonts and Cloudflare Turnstile; API calls only to our Supabase project, Have I Been Pwned and Turnstile;
+  only Turnstile may be framed; nobody may frame us). Inline `onclick`
   handlers need `'unsafe-inline'`, so new outside scripts/hosts must be added there.
+- **Bot check (Cloudflare Turnstile)** is built in (`sbCaptchaToken` / `_sbBotChecked` in supabase.js) but
+  **off while `TURNSTILE_SITE_KEY` is empty**. Password logins, code emails and password re-checks send a fresh
+  single-use token (`gotrue_meta_security.captcha_token`); Google sign-in skips it. Turn on in this order:
+  put the PUBLIC site key in supabase.js and deploy, THEN switch on CAPTCHA in Supabase (Auth → Attack
+  Protection, Turnstile, SECRET key). Reversing the order breaks every login until the site key is live.
+- **Leaked passwords** are refused when a password is chosen (sign-up, set/change password, reset) by
+  `checkNewPassword` (Have I Been Pwned range API: only 5 hex chars of the SHA-1 leave the browser; skipped if
+  unreachable). A login with a leaked password shows a warning toast. Supabase's own leaked-password setting is
+  Pro-plan only; this is the free-plan stand-in (browser-side, so it protects honest users, not against scripts).
 - **Known limits:** Listings go live immediately once published with a valid invite code.
   Accounts made before server logins upgrade on their next login via an emailed
   code, so working auth email (SMTP) is required.

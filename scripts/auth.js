@@ -790,7 +790,9 @@ function submitLogin() {
   var email = ($('alEmail').value || '').trim().toLowerCase(), pass = $('alPass').value;
   if (!email || !pass) return authErr('Email and password are required.');
   authBusy('btnLogin', true, 'Logging in…');
+  _pwLeakP = null;
   sbPasswordLogin(email, pass).then(function () {
+    _pwLeakP = passwordLeakCount(pass);   // warn after sign-in if this password has been in a data breach
     // The SERVER decides whether this account uses 2FA (and notes that the password step passed).
     return sbRpc('twofa_password_step').then(function (needCode) {
       if (needCode) {   // 2FA: also prove the inbox with a code; until then this session can't do anything
@@ -826,7 +828,8 @@ function submitSignup() {
   pendingReg = { name: name, email: email, pass: pass };
   otpMode = 'signup'; verifyEmail = email;
   authBusy('btnSignup', true, 'Sending code…');
-  sbSendOtp(email).then(function () {
+  _pwLeakP = null;
+  checkNewPassword(pass).then(function () { return sbSendOtp(email); }).then(function () {
     authStage = 'verify'; renderAuth(); startResendCooldown(60);
   }).catch(function (e2) { authBusy('btnSignup', false); authErr(e2.message); });
 }
@@ -894,10 +897,13 @@ function _afterServerLogin(email, newName) {
   });
 }
 
+var _pwLeakP = null;
 function finishAuth(msg) {
   renderAuthArea();
   closeAuth();
   if (msg) toast(msg);
+  var leak = _pwLeakP; _pwLeakP = null;
+  if (leak) leak.then(function (n) { if (n > 0) setTimeout(function () { toast('Heads up: your password has shown up in a data breach. Change it in Settings → Account.'); }, 3500); });
   var act = pendingAuthAction; pendingAuthAction = null;
   if (typeof act === 'function') act();
   if (typeof refreshFavUI === 'function') refreshFavUI();

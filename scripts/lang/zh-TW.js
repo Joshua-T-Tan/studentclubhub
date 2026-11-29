@@ -1547,3 +1547,15 @@ Object.assign(UI_PHRASES["zh-TW"], {
 "You’re doing that too often. Please wait a while and try again.": "操作過於頻繁。請稍後再試。",
 "For your security, please log in again with your password and the code we email you.": "為了你的安全，請使用密碼和我們透過電子郵件寄送的驗證碼重新登入。"
 });
+
+/* Bot check + leaked-password check */
+Object.assign(UI_PHRASES["zh-TW"], {
+"The quick “are you a person?” check didn’t go through. Please try again.": "「你是真人嗎？」快速驗證未通過。請再試一次。",
+"That password has shown up in a data breach, so attackers may already have it. Please pick a different one.": "這個密碼曾出現在資料外洩中，攻擊者可能已經知道。請換一個密碼。",
+"Couldn’t load the “are you a person?” check. Check your connection and try again.": "無法載入「你是真人嗎？」驗證。請檢查網路連線後再試一次。",
+"Quick check that you’re a person": "快速驗證你是真人",
+"Check cancelled. Try again when you’re ready.": "驗證已取消。準備好後請再試一次。",
+"The check timed out. Please try again.": "驗證已逾時。請再試一次。",
+"This browser can’t run the “are you a person?” check. Try another browser.": "這個瀏覽器無法執行「你是真人嗎？」驗證。請換一個瀏覽器。",
+"Heads up: your password has shown up in a data breach. Change it in Settings → Account.": "提醒：你的密碼曾出現在資料外洩中。請在 設定 → 帳戶 中變更。"
+});

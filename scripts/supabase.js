@@ -12,7 +12,7 @@ var SUPABASE_KEY = 'sb_publishable_5oun_7Qop2ddn3zSTXV0WA_8uZttuS-';
 /* Ask Supabase to email a 6-digit code to `email`.
    Resolves on success; rejects with a friendly Error on failure. */
 function sbSendOtp(email) {
-  return sbFetch('/auth/v1/otp', { email: email, create_user: true });
+  return _sbBotChecked('/auth/v1/otp', { email: email, create_user: true });
 }
 /* Verify the code the user typed for `email`. Resolves with (and stores) the new session. */
 function sbVerifyOtp(email, token) {
@@ -32,6 +32,8 @@ function sbFetch(path, body, method, token) {
       else if (res.status === 403 && /token|invalid|expired/i.test(msg)) msg = 'That code is incorrect or has expired. Request a new one.';
       else if (/invalid login credentials/i.test(msg)) msg = 'That email and password don’t match an account.';
       else if (/same.*password|password.*same|different from the old/i.test(msg)) msg = 'Pick a password that’s different from your current one.';
+      else if (/captcha/i.test(msg)) msg = 'The quick “are you a person?” check didn’t go through. Please try again.';
+      else if (/pwned|leaked|breach/i.test(msg)) msg = LEAKED_PW_MSG;
       var err = new Error(msg); err.status = res.status; err.code = data.error_code || data.code || ''; throw err;
     });
   }, function () {
@@ -75,7 +77,7 @@ function sbAccessToken() {
   return sbRefresh().then(function (s) { return s && s.access_token; }, function () { return null; });
 }
 function sbPasswordLogin(email, password) {
-  return sbFetch('/auth/v1/token?grant_type=password', { email: email, password: password }).then(_sbStore);
+  return _sbBotChecked('/auth/v1/token?grant_type=password', { email: email, password: password }).then(_sbStore);
 }
 /* Change the signed-in user's password and/or metadata ({ password }, { data: { twofa: true } }). */
 function sbUpdateUser(patch) {
@@ -97,10 +99,96 @@ function sbSignOut(scope) {
    account). A fresh password-only session wouldn't count as two-step signed in, so the throwaway
    session is ended right away. Rejects with status 400 when the password is wrong. */
 function sbCheckPassword(email, password) {
-  return sbFetch('/auth/v1/token?grant_type=password', { email: email, password: password }).then(function (s) {
+  return _sbBotChecked('/auth/v1/token?grant_type=password', { email: email, password: password }).then(function (s) {
     if (s && s.access_token) sbFetch('/auth/v1/logout?scope=local', {}, 'POST', s.access_token).catch(function () {});
     return true;
   });
+}
+
+/* ---- Bot check (Cloudflare Turnstile) ----
+   Off while TURNSTILE_SITE_KEY is empty. Once it's set (the site key is PUBLIC by design) and CAPTCHA
+   protection is switched on in Supabase (Auth → Attack Protection, with the SECRET key), every
+   password login, code email and password check carries a fresh one-time token. Most people never
+   see anything; a suspicious browser gets a small "are you a person?" box. Google sign-in skips it. */
+var TURNSTILE_SITE_KEY = '';
+var _tsLoading = null, _tsWidget = null;
+function _loadTurnstile() {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  if (!_tsLoading) _tsLoading = new Promise(function (ok, bad) {
+    var s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true;
+    s.onload = function () { ok(window.turnstile); };
+    s.onerror = function () { _tsLoading = null; s.remove(); bad(new Error('Couldn’t load the “are you a person?” check. Check your connection and try again.')); };
+    document.head.appendChild(s);
+  });
+  return _tsLoading;
+}
+function _captchaBox(open) {
+  var box = document.getElementById('captchaBox');
+  if (!box) {
+    box = document.createElement('div'); box.id = 'captchaBox'; box.className = 'captcha-box';
+    box.innerHTML = '<p class="captcha-title">Quick check that you’re a person</p><div id="captchaSlot"></div>' +
+      '<button type="button" class="btn ghost sm-btn" onclick="_captchaCancel()">Cancel</button>';
+    document.body.appendChild(box);
+  }
+  box.classList.toggle('is-open', !!open);
+  return box;
+}
+var _tsReject = null;
+function _captchaCancel() { _captchaBox(false); if (_tsReject) _tsReject(new Error('Check cancelled. Try again when you’re ready.')); _tsReject = null; }
+/* A fresh single-use token, or null while the bot check is off. */
+function sbCaptchaToken() {
+  if (!TURNSTILE_SITE_KEY) return Promise.resolve(null);
+  return _loadTurnstile().then(function (ts) {
+    return new Promise(function (ok, bad) {
+      _captchaBox(false); _tsReject = bad;
+      if (_tsWidget !== null) { try { ts.remove(_tsWidget); } catch (e) {} _tsWidget = null; }
+      var done = function (fn, v) { _captchaBox(false); _tsReject = null; fn(v); };
+      _tsWidget = ts.render('#captchaSlot', {
+        sitekey: TURNSTILE_SITE_KEY, appearance: 'interaction-only', action: 'auth',
+        theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light',
+        callback: function (tok) { done(ok, tok); },
+        'error-callback': function () { done(bad, new Error('The quick “are you a person?” check didn’t go through. Please try again.')); return true; },
+        'expired-callback': function () { done(bad, new Error('The check timed out. Please try again.')); },
+        'before-interactive-callback': function () { _captchaBox(true); },
+        'unsupported-callback': function () { done(bad, new Error('This browser can’t run the “are you a person?” check. Try another browser.')); }
+      });
+    });
+  });
+}
+/* POST to a bot-checked Auth endpoint (password login, code email). */
+function _sbBotChecked(path, body) {
+  return sbCaptchaToken().then(function (tok) {
+    if (tok) body = Object.assign({}, body, { gotrue_meta_security: { captcha_token: tok } });
+    return sbFetch(path, body);
+  });
+}
+
+/* ---- Leaked-password check (Have I Been Pwned, k-anonymity) ----
+   Only the first 5 characters of the password's SHA-1 fingerprint leave the browser; the
+   service answers with every leaked fingerprint that starts the same way and we compare here.
+   It never sees the password. If the service can't be reached, the check is skipped. */
+var LEAKED_PW_MSG = 'That password has shown up in a data breach, so attackers may already have it. Please pick a different one.';
+function passwordLeakCount(pw) {
+  if (!pw || !window.crypto || !crypto.subtle || !window.fetch) return Promise.resolve(0);
+  var ctl = window.AbortController ? new AbortController() : null, timer = ctl && setTimeout(function () { ctl.abort(); }, 5000);
+  return crypto.subtle.digest('SHA-1', new TextEncoder().encode(pw)).then(function (h) {
+    var hex = Array.prototype.map.call(new Uint8Array(h), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('').toUpperCase();
+    return fetch('https://api.pwnedpasswords.com/range/' + hex.slice(0, 5), { headers: { 'Add-Padding': 'true' }, signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (txt) {
+        var suffix = hex.slice(5), lines = txt.split('\n');
+        for (var i = 0; i < lines.length; i++) {
+          var parts = lines[i].trim().split(':');
+          if (parts[0] === suffix) return parseInt(parts[1], 10) || 0;   // padding rows have a count of 0
+        }
+        return 0;
+      });
+  }).catch(function () { return 0; }).then(function (n) { if (timer) clearTimeout(timer); return n; });
+}
+/* Resolves if `pw` is OK to use as a NEW password; rejects with LEAKED_PW_MSG if it's been leaked. */
+function checkNewPassword(pw) {
+  return passwordLeakCount(pw).then(function (n) { if (n > 0) throw new Error(LEAKED_PW_MSG); });
 }
 
 /* ---- "Continue with Google" ----

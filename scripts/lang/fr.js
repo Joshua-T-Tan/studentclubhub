@@ -1555,3 +1555,15 @@ Object.assign(UI_PHRASES["fr"], {
 "You’re doing that too often. Please wait a while and try again.": "Tu fais cela trop souvent. Attends un moment et réessaie.",
 "For your security, please log in again with your password and the code we email you.": "Pour ta sécurité, reconnecte-toi avec ton mot de passe et le code que nous t’enverrons par e-mail."
 });
+
+/* Bot check + leaked-password check */
+Object.assign(UI_PHRASES["fr"], {
+"The quick “are you a person?” check didn’t go through. Please try again.": "La vérification rapide « êtes-vous une personne ? » n’a pas abouti. Veuillez réessayer.",
+"That password has shown up in a data breach, so attackers may already have it. Please pick a different one.": "Ce mot de passe est apparu dans une fuite de données : des pirates l’ont peut-être déjà. Veuillez en choisir un autre.",
+"Couldn’t load the “are you a person?” check. Check your connection and try again.": "Impossible de charger la vérification « êtes-vous une personne ? ». Vérifiez votre connexion et réessayez.",
+"Quick check that you’re a person": "Vérification rapide que vous êtes une personne",
+"Check cancelled. Try again when you’re ready.": "Vérification annulée. Réessayez quand vous serez prêt.",
+"The check timed out. Please try again.": "La vérification a expiré. Veuillez réessayer.",
+"This browser can’t run the “are you a person?” check. Try another browser.": "Ce navigateur ne peut pas lancer la vérification « êtes-vous une personne ? ». Essayez un autre navigateur.",
+"Heads up: your password has shown up in a data breach. Change it in Settings → Account.": "Attention : votre mot de passe est apparu dans une fuite de données. Changez-le dans Paramètres → Compte."
+});

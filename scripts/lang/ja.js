@@ -1547,3 +1547,15 @@ Object.assign(UI_PHRASES["ja"], {
 "You’re doing that too often. Please wait a while and try again.": "操作の回数が多すぎます。しばらく待ってからもう一度お試しください。",
 "For your security, please log in again with your password and the code we email you.": "安全のため、パスワードとメールでお送りするコードでもう一度ログインしてください。"
 });
+
+/* Bot check + leaked-password check */
+Object.assign(UI_PHRASES["ja"], {
+"The quick “are you a person?” check didn’t go through. Please try again.": "「人間かどうか」の簡単な確認が完了しませんでした。もう一度お試しください。",
+"That password has shown up in a data breach, so attackers may already have it. Please pick a different one.": "このパスワードはデータ漏えいで流出しているため、攻撃者にすでに知られている可能性があります。別のパスワードを選んでください。",
+"Couldn’t load the “are you a person?” check. Check your connection and try again.": "「人間かどうか」の確認を読み込めませんでした。接続を確認して、もう一度お試しください。",
+"Quick check that you’re a person": "人間かどうかの簡単な確認",
+"Check cancelled. Try again when you’re ready.": "確認をキャンセルしました。準備ができたらもう一度お試しください。",
+"The check timed out. Please try again.": "確認の有効期限が切れました。もう一度お試しください。",
+"This browser can’t run the “are you a person?” check. Try another browser.": "このブラウザでは「人間かどうか」の確認を実行できません。別のブラウザをお試しください。",
+"Heads up: your password has shown up in a data breach. Change it in Settings → Account.": "ご注意：あなたのパスワードはデータ漏えいで流出しています。設定 → アカウントで変更してください。"
+});

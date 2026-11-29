@@ -1547,3 +1547,15 @@ Object.assign(UI_PHRASES["zh-CN"], {
 "You’re doing that too often. Please wait a while and try again.": "操作过于频繁。请稍后再试。",
 "For your security, please log in again with your password and the code we email you.": "为了你的安全，请使用密码和我们通过邮件发送的验证码重新登录。"
 });
+
+/* Bot check + leaked-password check */
+Object.assign(UI_PHRASES["zh-CN"], {
+"The quick “are you a person?” check didn’t go through. Please try again.": "“你是真人吗？”快速验证未通过。请重试。",
+"That password has shown up in a data breach, so attackers may already have it. Please pick a different one.": "该密码曾出现在数据泄露中，攻击者可能已经掌握。请换一个密码。",
+"Couldn’t load the “are you a person?” check. Check your connection and try again.": "无法加载“你是真人吗？”验证。请检查网络连接后重试。",
+"Quick check that you’re a person": "快速验证你是真人",
+"Check cancelled. Try again when you’re ready.": "验证已取消。准备好后请重试。",
+"The check timed out. Please try again.": "验证已超时。请重试。",
+"This browser can’t run the “are you a person?” check. Try another browser.": "此浏览器无法运行“你是真人吗？”验证。请换一个浏览器。",
+"Heads up: your password has shown up in a data breach. Change it in Settings → Account.": "提醒：你的密码曾出现在数据泄露中。请在 设置 → 账户 中更改。"
+});

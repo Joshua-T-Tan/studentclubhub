@@ -127,3 +127,12 @@
 .contact-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 0.78rem;
   text-transform: uppercase; letter-spacing: .04em; margin: 16px 0 12px; }
 .contact-divider::before, .contact-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+/* Bot check (Turnstile, supabase.js). Kept in the page but off-screen until Turnstile asks the
+   person to tick the box; then it shows as a small card above everything else. */
+.captcha-box { position: fixed; left: -10000px; top: 0; z-index: 400; }
+.captcha-box.is-open { left: 50%; top: 50%; transform: translate(-50%, -50%);
+  background: var(--card); color: var(--ink); border: var(--edge, 1px solid var(--line)); border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg); padding: 16px 18px; text-align: center; max-width: calc(100vw - 32px); }
+.captcha-title { font-weight: 700; margin: 0 0 10px; }
+.captcha-box #captchaSlot { min-height: 65px; display: flex; justify-content: center; margin-bottom: 10px; }

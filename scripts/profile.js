@@ -329,7 +329,7 @@ function setWebsitePassword() {
   if (!validPassword(nw)) return toast('Password must be at least 8 characters and include a number or symbol.');
   if (nw !== cf) return toast('Passwords don’t match.');
   authBusy2('wpSave', true, 'Saving…');
-  sbUpdateUser({ password: nw, data: { has_password: true } }).then(function () {
+  checkNewPassword(nw).then(function () { return sbUpdateUser({ password: nw, data: { has_password: true } }); }).then(function () {
     renderSettings();
     toast('Password set. You can now also log in with ' + currentUser.email + ' and this password, or keep using Google.');
   }).catch(function (ex) { authBusy2('wpSave', false); toast(ex.message); });
@@ -342,7 +342,7 @@ function doChangePassword() {
   if (nw !== cf) return toast('New passwords don’t match.');
   // Re-check the current password with the server, then save the new one there.
   // With 2FA on, check the password without swapping in a new (password-only) session.
-  (currentUser.twofa ? sbCheckPassword : sbPasswordLogin)(currentUser.email, cur).then(function () { return sbUpdateUser({ password: nw, data: { has_password: true } }); }).then(function () {
+  checkNewPassword(nw).then(function () { return (currentUser.twofa ? sbCheckPassword : sbPasswordLogin)(currentUser.email, cur); }).then(function () { return sbUpdateUser({ password: nw, data: { has_password: true } }); }).then(function () {
     $('pwCurrent').value = ''; $('pwNew').value = ''; $('pwConfirm').value = '';
     toast('Your password has been updated.');
   }).catch(function (ex) { toast(ex.status === 400 && /match/i.test(ex.message) ? 'Your current password is incorrect.' : ex.message); });
@@ -384,7 +384,7 @@ function submitForgotReset() {
   if (!validPassword(nw)) return _fpErr('Password must be at least 8 characters and include a number or symbol.');
   if (nw !== cf) return _fpErr('Passwords don’t match.');
   authBusy2('fpReset', true, 'Checking code…');
-  sbVerifyOtp(_fpEmail, code).then(function () { return sbUpdateUser({ password: nw, data: { has_password: true } }); })
+  checkNewPassword(nw).then(function () { return sbVerifyOtp(_fpEmail, code); }).then(function () { return sbUpdateUser({ password: nw, data: { has_password: true } }); })
     .then(function () { return _afterServerLogin(_fpEmail); })
     .then(function (r) { delete r._new; closeForgot(); toast('Password reset. You’re signed in.'); if (typeof refreshFavUI === 'function') refreshFavUI(); })
     .catch(function (ex) { authBusy2('fpReset', false); _fpErr(ex.message || 'That code is incorrect or has expired.'); });
