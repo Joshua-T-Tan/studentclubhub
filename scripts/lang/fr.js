@@ -735,7 +735,7 @@ UI_PHRASES["fr"] = {
 "Uploading…": "Téléversement…",
 "User": "Utilisateur",
 "Verified": "Vérifié",
-"Video too large (max 50 MB).": "Vidéo trop lourde (50 Mo max).",
+"Video too large (max 10 MB).": "Vidéo trop lourde (10 Mo max).",
 "Website Login": "Connexion au site",
 "Write a reply first.": "Écris d’abord une réponse.",
 "You don’t have permission to do that. If you’re signed in, try logging out and back in.": "Tu n’as pas l’autorisation de faire ça. Si tu es connecté, essaie de te déconnecter puis de te reconnecter.",

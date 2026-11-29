@@ -746,7 +746,7 @@ UI_PHRASES["ja"] = {
 "Uploading…": "アップロード中…",
 "User": "ユーザー",
 "Verified": "認証済み",
-"Video too large (max 50 MB).": "動画が大きすぎます（最大50 MB）。",
+"Video too large (max 10 MB).": "動画が大きすぎます（最大10 MB）。",
 "Website Login": "ウェブサイトのログイン",
 "Write a reply first.": "先に返信を書いてください。",
 "You don’t have permission to do that. If you’re signed in, try logging out and back in.": "この操作を行う権限がありません。ログイン中の場合は、一度ログアウトしてから再度ログインしてください。",

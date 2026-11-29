@@ -731,14 +731,14 @@ function sbUpdateBusiness(id, patch) {
 var _bizOwned = {};
 
 /* ---------- Media upload → Supabase Storage (returns public URL) ---------- */
-var IMG_MAX = 6 * 1024 * 1024, VID_MAX = 50 * 1024 * 1024;
+var IMG_MAX = 6 * 1024 * 1024, VID_MAX = 10 * 1024 * 1024;   // the storage bucket refuses anything over 10 MB too (keeps downloads under the free plan)
 /* Uploads go to biz/<business id>/…, signed in as the owner (the storage rules only let a business's
    owner add files to its folder, and only images / videos). */
 function sbUploadMedia(file, allowVideo, bizId) {
   var isVid = /^video\//i.test(file.type);
   if (isVid && !allowVideo) return Promise.reject(new Error('Only images are allowed here.'));
   if (!/^image\//i.test(file.type) && !isVid) return Promise.reject(new Error('Please choose an image' + (allowVideo ? ' or video' : '') + '.'));
-  if (isVid && file.size > VID_MAX) return Promise.reject(new Error('Video too large (max 50 MB).'));
+  if (isVid && file.size > VID_MAX) return Promise.reject(new Error('Video too large (max 10 MB).'));
   if (!isVid && file.size > IMG_MAX) return Promise.reject(new Error('Image too large (max 6 MB).'));
   var ext = ((file.name.split('.').pop() || 'bin').toLowerCase().match(/[a-z0-9]+/) || ['bin'])[0];
   if (!bizId) return Promise.reject(new Error('Upload failed: no business selected.'));

@@ -746,7 +746,7 @@ UI_PHRASES["zh-CN"] = {
 "Uploading…": "正在上传…",
 "User": "用户",
 "Verified": "已认证",
-"Video too large (max 50 MB).": "视频过大（最大 50 MB）。",
+"Video too large (max 10 MB).": "视频过大（最大 10 MB）。",
 "Website Login": "网站登录",
 "Write a reply first.": "请先写回复。",
 "You don’t have permission to do that. If you’re signed in, try logging out and back in.": "你没有权限执行此操作。如果你已登录，请尝试退出后重新登录。",

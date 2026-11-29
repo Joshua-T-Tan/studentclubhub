@@ -219,7 +219,7 @@ Schema + policies: `supabase/security_2026_10.sql` (and later `supabase/*.sql`).
 - **Invite codes are private and single use** (`invite_codes` table, admin-only); the site can
   only ask `check_invite_code`, and creating a club **or business** claims the code (`_consume_invite_code`, recorded in `used_*`).
 - **Sample listings** (`clubs.data.sample`, `businesses.is_sample`; only admins can set them) show what a page looks like: a "Sample" tag + note, no join / contact / reach out / reviews, never in stats or Top Clubs (unless no real clubs exist), and they can't receive partnership requests.
-- **Business media** uploads are owner-only, into `biz/<business id>/`, images and videos only (storage policy + bucket MIME list). Never put codes in the JS.
+- **Business media** uploads are owner-only, into `biz/<business id>/`, images and videos only (storage policy + bucket MIME list), **10 MB per file** at most (bucket `file_size_limit`, `supabase/upload_limit_2026_11.sql`; was 50 MB) so one popular video can't use up the free plan's 5 GB/month egress. Raise it after upgrading the plan. Never put codes in the JS.
 - **Rollout switch:** `app_settings.legacy_writes` = `'on'` lets old anonymous
   writes through (transition only). It must be `'off'` in production.
 - **2FA is enforced by the server** (`supabase/twofa_ratelimit_2026_11.sql`): the switch
